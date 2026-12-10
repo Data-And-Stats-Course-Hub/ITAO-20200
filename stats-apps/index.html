@@ -11,9 +11,9 @@
 /* VOICE: a tidy teaching shelf: plain, confident, easy to scan
    IDEA: a course catalog: each app is a labelled card on a shelf, grouped by topic
    PICTURE: each card carries a small drawing of what the app shows (intervals, a fitted line)
-   COLOUR and TYPE: navy band, cyan/orange/green accents shared with the apps; Roboto
+   COLOUR and TYPE: cream page, white cards (projector-friendly), navy title; cyan/orange/green accents shared with the apps; Roboto
    LAYOUT: header band, topic sections, a card grid that collapses to one column on phones */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1622);--paper:light-dark(#f4f6f9,#152131);--ink:light-dark(#212121,#e8edf3);--mute:light-dark(#6e7681,#9aa6b4);--line:light-dark(#d6dce4,#2a3a4e);--navy:#0a233f;--navyink:light-dark(#0a233f,#cfe0f2);--cyan:#0098c9;--orange:#e87722;--green:light-dark(#0a843d,#3fbf74);--gold:#c9972c}
+:root{color-scheme:light dark;--bg:light-dark(#F7F5F0,#0e1622);--card:light-dark(#ffffff,#152131);--paper:light-dark(#f4f6f9,#152131);--ink:light-dark(#212121,#e8edf3);--mute:light-dark(#6e7681,#9aa6b4);--line:light-dark(#d6dce4,#2a3a4e);--navy:#0a233f;--navyink:light-dark(#0a233f,#cfe0f2);--cyan:#0098c9;--orange:#e87722;--green:light-dark(#0a843d,#3fbf74);--gold:#c9972c}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Roboto,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;overflow-x:clip}
@@ -24,10 +24,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Roboto,system
 </head>
 <body>
 <style>
-header{background:var(--navy);color:#fff}
-header h1{margin:0 0 10px;font-size:clamp(32px,4.4vw,50px);line-height:1.05;text-wrap:balance}
-header p{margin:0;max-width:62ch;color:#cfe0f2;font-size:17px}
-header .by{margin-top:14px;color:var(--gold);font-weight:500;font-size:15px}
+header{padding-bottom:0!important}
+header h1{margin:0 0 10px;font-size:clamp(32px,4.4vw,50px);line-height:1.05;text-wrap:balance;color:var(--navyink)}
+header p{margin:0;max-width:66ch;color:var(--mute);font-size:17px}
+header .by{margin-top:12px;color:var(--gold);font-weight:600;font-size:15px}
 </style>
 <header class="band"><div class="col">
   <h1>Interactive statistics apps</h1>
@@ -40,7 +40,7 @@ header .by{margin-top:14px;color:var(--gold);font-weight:500;font-size:15px}
 .topic h2{margin:0 0 14px;font-size:22px;color:var(--navyink)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:20px}
 .topic-lbl{font-size:13px;font-weight:700;color:var(--cyan)}
-.card{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg)}
+.card{display:flex;flex-direction:column;border-radius:16px;overflow:hidden;background:var(--card);box-shadow:0 6px 22px rgba(12,35,64,.10)}
 .thumb{background:var(--paper);border-bottom:1px solid var(--line);aspect-ratio:16/8}
 .thumb svg{display:block;width:100%;height:100%}
 .body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:8px;flex:1}

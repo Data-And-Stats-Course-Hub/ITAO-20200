@@ -13,7 +13,7 @@
    PICTURE: the case brief band with the three facts students start from
    COLOUR and TYPE: navy band, cyan/orange/green accents from the app; Roboto
    LAYOUT: one readable column; each part is a ruled section; prints on letter paper */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1622);--paper:light-dark(#f4f6f9,#152131);--ink:light-dark(#212121,#e8edf3);--mute:light-dark(#6e7681,#9aa6b4);--line:light-dark(#d6dce4,#2a3a4e);--navy:#0a233f;--navyink:light-dark(#0a233f,#cfe0f2);--cyan:#0098c9;--orange:#e87722;--green:light-dark(#0a843d,#3fbf74);--gold:#b09043}
+:root{color-scheme:light dark;--bg:light-dark(#F7F5F0,#0e1622);--card:light-dark(#ffffff,#152131);--paper:light-dark(#f4f6f9,#152131);--ink:light-dark(#212121,#e8edf3);--mute:light-dark(#6e7681,#9aa6b4);--line:light-dark(#d6dce4,#2a3a4e);--navy:#0a233f;--navyink:light-dark(#0a233f,#cfe0f2);--cyan:#0098c9;--orange:#e87722;--green:light-dark(#0a843d,#3fbf74);--gold:#b09043}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Roboto,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;overflow-x:clip}
@@ -24,14 +24,14 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Roboto,system-
 </head>
 <body>
 <style>
-header{background:var(--navy);color:#fff}
-header .tag{color:var(--gold);font-weight:500;font-size:14px}
-header h1{margin:6px 0 10px;font-size:clamp(28px,3.6vw,40px);line-height:1.08;text-wrap:balance}
-header p{margin:0;color:#cfe0f2;max-width:68ch}
+header{border-bottom:1px solid var(--line)}
+header .tag{color:var(--gold);font-weight:600;font-size:14px}
+header h1{margin:6px 0 10px;font-size:clamp(28px,3.6vw,40px);line-height:1.08;text-wrap:balance;color:var(--navyink)}
+header p{margin:0;color:var(--mute);max-width:68ch}
 header nav{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:14px}
-header nav a{color:#fff;font-weight:500;text-underline-offset:3px}
-.meta{display:flex;flex-wrap:wrap;gap:8px 26px;margin-top:16px;font-size:15px;color:#cfe0f2}
-.meta b{color:#fff}
+header nav a{color:var(--navyink);font-weight:600;text-underline-offset:3px}
+.meta{display:flex;flex-wrap:wrap;gap:8px 26px;margin-top:16px;font-size:15px;color:var(--mute)}
+.meta b{color:var(--ink)}
 </style>
 <header class="band"><div class="col">
   <span class="tag">Confidence intervals · Answer key</span>
@@ -67,17 +67,18 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 <li><table><thead><tr><th>Confidence level</th><th style="text-align:right">Margin of error</th><th>Intervals that capture μ</th></tr></thead><tbody>
 <tr><td>80%</td><td class="n">± $9.06</td><td>about 16 of 20</td></tr><tr><td>99%</td><td class="n">± $18.21</td><td>about 19 to 20 of 20</td></tr></tbody></table></li>
 <li>The 99% intervals are wider. More confidence needs a bigger critical value (2.5758 vs. 1.2816), so the margin of error grows: you trade precision for confidence.</li>
+<li>Yes: all four are centered at the same sample mean x̄, because they use the same data. Only the critical value changes (1.2816, 1.6449, 1.9600, 2.5758 with z), so the margin of error grows from about ± $9.06 to ± $18.21 and the interval widens at each step. A sample whose 95% interval misses μ may still be caught by the wider 99% interval.</li>
 </ol></div></section>
-<section class="ans band"><div class="col"><h2>Part 4. Sample size</h2><ol start="11">
+<section class="ans band"><div class="col"><h2>Part 4. Sample size</h2><ol start="12">
 <li><table><thead><tr><th>Sample size n</th><th style="text-align:right">Margin of error</th></tr></thead><tbody>
 <tr><td>25</td><td class="n">± $19.60</td></tr><tr><td>100</td><td class="n">± $9.80</td></tr><tr><td>200</td><td class="n">± $6.93</td></tr></tbody></table></li>
 <li>About <b class="g">four times</b> as large (25 → 100 halves $19.60 to $9.80), because the margin of error shrinks with √n. Halving the margin of error means auditing about four times as many invoices, so precision gets expensive.</li>
 </ol></div></section>
-<section class="ans band"><div class="col"><h2>Part 5. When σ is unknown</h2><ol start="13">
+<section class="ans band"><div class="col"><h2>Part 5. When σ is unknown</h2><ol start="14">
 <li>With z, every interval uses the same known σ = $50. With t, each sample uses its own s, which changes from sample to sample, so each interval's length changes.</li>
 <li>Estimating σ with s adds uncertainty, especially with small samples. The t distribution has fatter tails, so its critical value (2.2622 for 9 degrees of freedom) is bigger than 1.96 to keep 95% coverage. With n = 10, z intervals are ± $30.99; t intervals are about ± $36 on average.</li>
 </ol></div></section>
-<section class="ans band"><div class="col"><h2>Part 6. Your recommendation</h2><ol start="15">
+<section class="ans band"><div class="col"><h2>Part 6. Your recommendation</h2><ol start="16">
 <li>Example: "Across our samples, the average invoice is about $800, and every 95% interval sits above $750, so the rep's $750 figure is too low. We should budget around $800 per event and ask Maple Table to justify the higher costs at renewal."</li>
 </ol></div></section>
 </main>

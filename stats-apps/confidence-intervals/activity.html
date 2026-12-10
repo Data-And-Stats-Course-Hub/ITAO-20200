@@ -13,7 +13,7 @@
    PICTURE: the case brief band with the three facts students start from
    COLOUR and TYPE: navy band, cyan/orange/green accents from the app; Roboto
    LAYOUT: one readable column; each part is a ruled section; prints on letter paper */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1622);--paper:light-dark(#f4f6f9,#152131);--ink:light-dark(#212121,#e8edf3);--mute:light-dark(#6e7681,#9aa6b4);--line:light-dark(#d6dce4,#2a3a4e);--navy:#0a233f;--navyink:light-dark(#0a233f,#cfe0f2);--cyan:#0098c9;--orange:#e87722;--green:light-dark(#0a843d,#3fbf74);--gold:#b09043}
+:root{color-scheme:light dark;--bg:light-dark(#F7F5F0,#0e1622);--card:light-dark(#ffffff,#152131);--paper:light-dark(#f4f6f9,#152131);--ink:light-dark(#212121,#e8edf3);--mute:light-dark(#6e7681,#9aa6b4);--line:light-dark(#d6dce4,#2a3a4e);--navy:#0a233f;--navyink:light-dark(#0a233f,#cfe0f2);--cyan:#0098c9;--orange:#e87722;--green:light-dark(#0a843d,#3fbf74);--gold:#b09043}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Roboto,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;overflow-x:clip}
@@ -24,25 +24,25 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Roboto,system-
 </head>
 <body>
 <style>
-header{background:var(--navy);color:#fff}
-header .tag{color:var(--gold);font-weight:500;font-size:14px}
-header h1{margin:6px 0 10px;font-size:clamp(28px,3.6vw,40px);line-height:1.08;text-wrap:balance}
-header p{margin:0;color:#cfe0f2;max-width:68ch}
+header{border-bottom:1px solid var(--line)}
+header .tag{color:var(--gold);font-weight:600;font-size:14px}
+header h1{margin:6px 0 10px;font-size:clamp(28px,3.6vw,40px);line-height:1.08;text-wrap:balance;color:var(--navyink)}
+header p{margin:0;color:var(--mute);max-width:68ch}
 header nav{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:14px}
-header nav a{color:#fff;font-weight:500;text-underline-offset:3px}
-.meta{display:flex;flex-wrap:wrap;gap:8px 26px;margin-top:16px;font-size:15px;color:#cfe0f2}
-.meta b{color:#fff}
+header nav a{color:var(--navyink);font-weight:600;text-underline-offset:3px}
+.meta{display:flex;flex-wrap:wrap;gap:8px 26px;margin-top:16px;font-size:15px;color:var(--mute)}
+.meta b{color:var(--ink)}
 </style>
 <header class="band"><div class="col">
   <span class="tag">Confidence intervals · Student activity</span>
   <h1>Maple Table invoice audit</h1>
   <p>Use random samples to estimate an average you can't see, and decide how much to trust the estimate.</p>
-  <div class="meta"><span><b>Time:</b> about 20 minutes</span><span><b>You need:</b> the <a href="index.html" style="color:#fff">invoice audit app</a> and a calculator</span><span><b>Work:</b> alone or in pairs</span></div>
+  <div class="meta"><span><b>Time:</b> about 20 minutes</span><span><b>You need:</b> the <a href="index.html" style="color:inherit">invoice audit app</a> and a calculator</span><span><b>Work:</b> alone or in pairs</span></div>
   <nav><a href="../index.html">All apps</a><a href="index.html">Open the app</a></nav>
 </div></header>
 
 <style>
-.case{background:var(--paper);border-bottom:1px solid var(--line)}
+.case{background:var(--card);border-bottom:1px solid var(--line)}
 .case h2{margin:0 0 8px;font-size:22px;color:var(--navyink)}
 .facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:18px 0 6px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .facts div{padding:12px 14px;border-left:1px solid var(--line)}
@@ -109,13 +109,14 @@ td.blank{height:38px}
       <table><thead><tr><th>Confidence level</th><th>Margin of error</th><th>Intervals that capture μ</th></tr></thead>
       <tbody><tr><td>80%</td><td class="blank"></td><td class="blank">____ of 20</td></tr><tr><td>99%</td><td class="blank"></td><td class="blank">____ of 20</td></tr></tbody></table></li>
     <li>Which level gives wider intervals? Why does more confidence cost you precision?<div class="lines" style="--n:2"></div></li>
+    <li>Click the <b>Compare confidence levels</b> tab. It takes your latest sample and builds its 80%, 90%, 95% and 99% intervals. Do the four intervals have the same center? What changes from one level to the next, and why?<div class="lines" style="--n:2"></div></li>
   </ol>
 </div></section>
 
 <section class="part band"><div class="col">
   <h2>Part 4. Sample size</h2>
   <p class="set">Set <b>95%</b> and method <b>z</b>. Change the sample size, take one sample each time, and record the margin of error.</p>
-  <ol class="q" start="11">
+  <ol class="q" start="12">
     <li>Fill in the table. Then check one row with the formula 1.96 × 50/√n.
       <table><thead><tr><th>Sample size n</th><th>Margin of error from the app</th></tr></thead>
       <tbody><tr><td>25</td><td class="blank"></td></tr><tr><td>100</td><td class="blank"></td></tr><tr><td>200</td><td class="blank"></td></tr></tbody></table></li>
@@ -126,7 +127,7 @@ td.blank{height:38px}
 <section class="part band"><div class="col">
   <h2>Part 5. When σ is unknown</h2>
   <p class="set">Set <b>sample size 10</b> and <b>95%</b>. Generate 20 samples with method <b>z</b>, then switch to method <b>t</b> and generate 20 more.</p>
-  <ol class="q" start="13">
+  <ol class="q" start="14">
     <li>With z, every interval has the same length. With t, the lengths vary. Why?<div class="lines" style="--n:2"></div></li>
     <li>With n = 10, the t critical value is 2.2622 instead of 1.9600. Why does the t method use a bigger critical value?<div class="lines" style="--n:2"></div></li>
   </ol>
@@ -134,7 +135,7 @@ td.blank{height:38px}
 
 <section class="part band"><div class="col">
   <h2>Part 6. Your recommendation</h2>
-  <ol class="q" start="15">
+  <ol class="q" start="16">
     <li>Based on your intervals, is $750 a believable average invoice? Write a two-sentence recommendation to your manager for the contract renewal, with a dollar figure to budget around.<div class="lines" style="--n:3"></div></li>
   </ol>
   <p class="tip">Looking ahead: a hypothesis test asks the same question formally: if the average really were $750, how unusual would our sample be?</p>
@@ -146,7 +147,7 @@ footer{color:var(--mute);font-size:14px}footer a{color:inherit}
 @media print{
   :root{color-scheme:light}
   body{font-size:12pt}
-  header{background:none;color:#000;border-bottom:2px solid #0a233f}
+  body{background:#fff}header{color:#000;border-bottom:2px solid #0a233f}
   header h1,header .meta b{color:#0a233f}header p,header .meta{color:#333}header nav{display:none}
   .band{padding:14px 0}.case{background:none}
   .part{break-inside:avoid}
