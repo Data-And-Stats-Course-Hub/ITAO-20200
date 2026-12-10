@@ -2,18 +2,30 @@
 
 Free, open classroom apps for introductory business statistics, by **Josephine Sarpong Akosa**. Every app runs in the browser: no R, no server, no sign-in, no data collected. Free to use, share and adapt with credit (see [LICENSE](LICENSE)).
 
-**Live site:** `https://YOUR-USERNAME.github.io/stats-apps/` (replace with your address after publishing)
+**Open the apps:** [https://data-and-stats-course-hub.github.io/ITAO-20200/stats-apps/](https://data-and-stats-course-hub.github.io/ITAO-20200/stats-apps/)
+
+The same apps are also available on Josephine Sarpong Akosa's personal website: [https://jsakosa.github.io/](https://jsakosa.github.io/)
 
 ## The apps
 
-| App | Folder | Topic | Extras |
+| App | Topic | Open | Student activity |
 |---|---|---|---|
-| Invoice audit: confidence intervals | `confidence-intervals/` | Estimation | Student activity (`activity.html`), answer key (`answer-key.html`) |
-| Where does the variation go? SST = SSR + SSE | `regression-sums-of-squares/` | Regression | — |
+| Invoice audit: confidence intervals | Estimation | [Open the app](https://data-and-stats-course-hub.github.io/ITAO-20200/stats-apps/confidence-intervals/index.html) | [Activity](https://data-and-stats-course-hub.github.io/ITAO-20200/stats-apps/confidence-intervals/activity.html) |
+| Where does the variation go? SST = SSR + SSE | Regression | [Open the app](https://data-and-stats-course-hub.github.io/ITAO-20200/stats-apps/regression-sums-of-squares/index.html) | — |
 
-Each app is at `https://YOUR-USERNAME.github.io/stats-apps/FOLDER-NAME/`, for example `.../stats-apps/confidence-intervals/`.
+**Instructors:** answer keys are not linked from the apps or the student activities, so students won't stumble on them. The confidence-interval answer key is at [https://data-and-stats-course-hub.github.io/ITAO-20200/stats-apps/confidence-intervals/answer-key.html](https://data-and-stats-course-hub.github.io/ITAO-20200/stats-apps/confidence-intervals/answer-key.html).
 
-**Instructors:** answer keys are not linked from the apps or the student activities, so students won't stumble on them. Open them directly, for example `.../stats-apps/confidence-intervals/answer-key.html`.
+### What each app does
+
+**Invoice audit: confidence intervals.** Students act as procurement analysts auditing Maple Table Catering, whose sales rep claims the average event costs $750. Each click draws a random sample of invoices and builds a confidence interval for the true average invoice.
+- Settings: sample size (10 to 200), population standard deviation σ ($20 to $100), confidence level (80%, 90%, 95%, 99%), and the *z* method (σ known) or the *t* method (each sample uses its own *s*).
+- **Repeated samples** tab: one interval per sample, stacked. **Compare confidence levels** tab: the latest sample's 80%, 90%, 95% and 99% intervals side by side, with a table of critical values.
+- **Show the true mean** is off by default, because in real life μ is unknown. When it is on, intervals that miss μ turn red and the app counts how many capture it.
+- **Show the $750 claim** draws the rep's claim, which sets up hypothesis testing.
+
+**Where does the variation go? SST = SSR + SSE.** Students move the points of a small regression example (managers' stress vs. employees supervised) and watch the total variation (SST) split into what the line explains (SSR) and what it misses (SSE), with r and r². The page explains every quantity, includes a worked table, guided "Try this" tasks and "Check yourself" questions, so it can be used without lecture slides.
+
+All data are simulated or small teaching examples.
 
 ## How the folder is organized
 
@@ -32,23 +44,28 @@ stats-apps/
 
 Each app lives in its own folder, and the app itself is always that folder's `index.html`. Folder names use lowercase letters and hyphens only (no spaces), because they become part of the web address.
 
-## Publish on GitHub Pages (first time)
+## Where the files are hosted
 
-1. Sign in at [github.com](https://github.com) (create a free account if needed).
-2. Click **+** (top right) → **New repository**. Name it `stats-apps`, choose **Public**, and click **Create repository**.
-3. On the new repository's page, click **uploading an existing file**. Open the `stats-apps` folder on your computer, select **everything inside it** (the three files and the two folders), and drag them in. GitHub keeps the folders. Click **Commit changes**.
-4. Go to **Settings** → **Pages**. Under **Build and deployment**, set **Source** to **Deploy from a branch**, choose **main** and **/ (root)**, and click **Save**.
-5. After a minute or two, refresh the Pages settings. The address appears there: `https://YOUR-USERNAME.github.io/stats-apps/`.
+- **Course hub:** the `stats-apps` folder in the repository [data-and-stats-course-hub/ITAO-20200](https://github.com/data-and-stats-course-hub/ITAO-20200), published at [https://data-and-stats-course-hub.github.io/ITAO-20200/stats-apps/](https://data-and-stats-course-hub.github.io/ITAO-20200/stats-apps/).
+- **Personal website:** a copy on [https://jsakosa.github.io/](https://jsakosa.github.io/).
 
-## Add a new app later
+When an app changes, update both copies so they stay identical.
 
-1. Make a new folder named for the app (for example `hypothesis-testing`) with the app saved as `index.html` inside it, plus any activity pages.
-2. Open the home page's `index.html` and find the block marked **THE LIST OF APPS**. Copy one `{ ... }` entry, paste it at the end of the list, and change the title, folder, topic, tags and text. Apps with the same `topic` are grouped together.
-3. Optional: add a `← All apps` link at the top of the new app pointing to `../`, so visitors can get back to the home page.
-4. On GitHub, open the repository, click **Add file** → **Upload files**, and drag in the new folder and the updated `index.html`. Commit, and the site updates within a few minutes.
+## Update an app or add a new one
 
-To change an app, upload the new version with the same file name into the same folder; GitHub replaces the old one.
+**Update an app:** in the repository, open the `stats-apps` folder, then the app's folder. Click **Add file** → **Upload files**, drag in the changed file (same name as before), and click **Commit changes**. GitHub replaces the old file, and the site updates within a few minutes.
+
+**Add a new app:**
+1. Make a new folder named for the app (for example `hypothesis-testing`), with the app saved as `index.html` inside it, plus any activity pages.
+2. Open the home page's `index.html` (in `stats-apps`) and find the block marked **THE LIST OF APPS**. Copy one `{ ... }` entry, paste it at the end of the list, and change the title, folder, topic, tags and text. Apps with the same topic are grouped together.
+3. Add a `← All apps` link at the top of the new app, pointing to `../index.html`, so visitors can get back to the home page.
+4. In the repository, open the `stats-apps` folder, click **Add file** → **Upload files**, drag in the new folder and the updated `index.html`, and commit.
+5. Add the app to the table at the top of this README.
+
+## Use these apps in your own course
+
+Link students directly to the addresses above, or download the `stats-apps` folder and host it on your own website. Please keep the credit line, as the license requires.
 
 ## How to cite
 
-Akosa, J. S. (2026). *Interactive Statistics Apps* [Web apps]. Code under the MIT License; teaching text under CC BY 4.0.
+Akosa, J. S. (2026). *Interactive Statistics Apps* [Web apps]. https://data-and-stats-course-hub.github.io/ITAO-20200/stats-apps/. Code under the MIT License; teaching text under CC BY 4.0.

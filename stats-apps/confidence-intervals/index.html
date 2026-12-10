@@ -75,6 +75,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--cyan);outline-o
       <p class="hint">Number of invoices in each sample.</p>
     </div>
     <div class="field">
+      <label for="sg"><span>Population standard deviation, <i>σ</i></span> <output id="sgOut">$50</output></label>
+      <input id="sg" type="range" min="20" max="100" step="5" value="50">
+      <p class="hint">How spread out individual invoices are. More spread means less precise samples.</p>
+    </div>
+    <div class="field">
       <span class="lbl">Confidence level</span>
       <div class="seg" id="lvl" role="group" aria-label="Confidence level">
         <button data-v="0.80" aria-pressed="false">80%</button><button data-v="0.90" aria-pressed="false">90%</button><button data-v="0.95" aria-pressed="true">95%</button><button data-v="0.99" aria-pressed="false">99%</button>
@@ -83,9 +88,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--cyan);outline-o
     <div class="field">
       <span class="lbl">Method</span>
       <div class="seg" id="mth" role="group" aria-label="Method">
-        <button data-v="z" aria-pressed="true"><i>z</i>: σ = $50 known</button><button data-v="t" aria-pressed="false"><i>t</i>: use <i>s</i></button>
+        <button data-v="z" aria-pressed="true"><i>z</i>: σ known</button><button data-v="t" aria-pressed="false"><i>t</i>: use <i>s</i></button>
       </div>
-      <p class="hint" id="mthHint">σ = $50 comes from past audits.</p>
+      <p class="hint" id="mthHint">σ = $50 is known from past audits.</p>
     </div>
     <div class="btns">
       <button class="btn primary" id="one">Take 1 sample</button>
@@ -142,7 +147,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--cyan);outline-o
       <span><i style="background:var(--cyan);width:10px;height:10px;border-radius:50%"></i>sample mean x̄</span>
       <span id="lgMiss" hidden><i style="background:var(--red)"></i>misses μ</span>
     </div>
-    <p class="note"><b>Repeated samples</b> stacks one interval per sample (newest at the top; up to 100), and starts fresh when you change a setting. <b>Compare confidence levels</b> takes your latest sample and builds its 80%, 90%, 95% and 99% intervals, so you can see what confidence does to the same data. Simulated invoices for teaching.<span id="popNote" hidden> Invoices are drawn from a normal population with true mean $800 and standard deviation $50.</span></p>
+    <p class="note"><b>Repeated samples</b> stacks one interval per sample (newest at the top; up to 100), and starts fresh when you change a setting. Changing σ changes how spread out the invoices are. <b>Compare confidence levels</b> takes your latest sample and builds its 80%, 90%, 95% and 99% intervals, so you can see what confidence does to the same data. Simulated invoices for teaching.<span id="popNote" hidden> Invoices are drawn from a normal population with true mean $800 and standard deviation <span id="popSd">$50</span>.</span></p>
   </section>
 </div>
 </main>
@@ -150,7 +155,16 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--cyan);outline-o
 
 <script>
 {
-const MU=800, SIGMA=50, KEEP=100, XMIN=700, XMAX=900;
+const MU=800, KEEP=100;
+let SIGMA=50;
+// one fixed scale for every setting, so changes in sigma, n and confidence show up as longer or shorter bars
+const XMIN=650, XMAX=950;
+function ticksFor(narrow){const step=narrow?50:25,t=[];for(let v=XMIN;v<=XMAX;v+=step)t.push(v);return t;}
+// small arrowheads where an interval runs past the edge of the chart
+function clipMarks(lo,hi,y,col,x){let g="";
+  if(lo<XMIN)g+=`<path d="M${x(XMIN)-2} ${y} l9 -7 v14 z" fill="${col}"/>`;
+  if(hi>XMAX)g+=`<path d="M${x(XMAX)+2} ${y} l-9 -7 v14 z" fill="${col}"/>`;
+  return g;}
 const Z={"0.80":1.2816,"0.90":1.6449,"0.95":1.9600,"0.99":2.5758};
 const $=id=>document.getElementById(id);
 let n=50, lvl="0.95", mth="z", samples=[];
@@ -197,7 +211,7 @@ function drawPlot(show,claim){
   const x=v=>L+(Math.min(Math.max(v,XMIN),XMAX)-XMIN)/(XMAX-XMIN)*(W-L-R);
   const rows=Math.max(samples.length,20), step=(H-T-B)/rows, lw=Math.max(2,Math.min(6,step*0.55));
   let g="";
-  const ticks=narrow?[700,750,800,850,900]:[700,725,750,775,800,825,850,875,900];
+  const ticks=ticksFor(narrow);
   for(const t of ticks){g+=`<line x1="${x(t)}" x2="${x(t)}" y1="${T-6}" y2="${H-B}" stroke="var(--line)" stroke-width="1"/>`;
     g+=`<text x="${x(t)}" y="${H-B+20}" text-anchor="middle" font-size="13" fill="var(--mute)">$${t}</text>`;}
   g+=`<line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" stroke="var(--navyink)" stroke-width="1.5"/>`;
@@ -205,7 +219,7 @@ function drawPlot(show,claim){
     g+=`<text x="${x(750)-6}" y="${T-12}" text-anchor="end" font-size="13" font-weight="600" fill="var(--navyink)">$750 claim</text>`;}
   samples.forEach((d,i)=>{const y=T+step*(i+0.5),miss=show&&(d.hi<MU||d.lo>MU),col=miss?"var(--red)":"var(--orange)";
     g+=`<line x1="${x(d.lo)}" x2="${x(d.hi)}" y1="${y}" y2="${y}" stroke="${col}" stroke-width="${lw}" stroke-linecap="butt" opacity="${i===0?1:.9}"/>`;
-    g+=`<circle cx="${x(d.m)}" cy="${y}" r="${Math.max(2.5,lw*0.75)}" fill="var(--cyan)"/>`;});
+    g+=`<circle cx="${x(d.m)}" cy="${y}" r="${Math.max(2.5,lw*0.75)}" fill="var(--cyan)"/>`+clipMarks(d.lo,d.hi,y,col,x);});
   if(show){g+=`<line x1="${x(MU)}" x2="${x(MU)}" y1="${T-6}" y2="${H-B}" stroke="var(--navyink)" stroke-width="2.5" stroke-dasharray="7 4"/>`;
     g+=`<text x="${x(MU)+6}" y="${T-12}" font-size="14" font-weight="700" fill="var(--navyink)">true mean μ = $800</text>`;}
   if(!samples.length)g+=`<text x="${W/2}" y="${(T+H-B)/2}" text-anchor="middle" font-size="16" fill="var(--mute)">Your intervals will stack here</text>`;
@@ -218,7 +232,7 @@ function drawCompare(show,claim){
   const L=narrow?54:70,R=narrow?14:28,T=40,B=40;
   const x=v=>L+(Math.min(Math.max(v,XMIN),XMAX)-XMIN)/(XMAX-XMIN)*(W-L-R);
   let g="";
-  const ticks=narrow?[700,750,800,850,900]:[700,725,750,775,800,825,850,875,900];
+  const ticks=ticksFor(narrow);
   for(const t of ticks){g+=`<line x1="${x(t)}" x2="${x(t)}" y1="${T-6}" y2="${H-B}" stroke="var(--line)" stroke-width="1"/>`;
     g+=`<text x="${x(t)}" y="${H-B+20}" text-anchor="middle" font-size="13" fill="var(--mute)">$${t}</text>`;}
   g+=`<line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" stroke="var(--navyink)" stroke-width="1.5"/>`;
@@ -232,9 +246,11 @@ function drawCompare(show,claim){
   rows.forEach((r,i)=>{const y=T+step*(i+0.5),miss=show&&(r.hi<MU||r.lo>MU),col=miss?"var(--red)":"var(--orange)";
     g+=`<text x="${L-12}" y="${y+5}" text-anchor="end" font-size="15" font-weight="700" fill="var(--navyink)">${Math.round(+r.l*100)}%</text>`;
     g+=`<line x1="${x(r.lo)}" x2="${x(r.hi)}" y1="${y}" y2="${y}" stroke="${col}" stroke-width="12"/>`;
-    g+=`<line x1="${x(r.lo)}" x2="${x(r.lo)}" y1="${y-12}" y2="${y+12}" stroke="${col}" stroke-width="2.5"/><line x1="${x(r.hi)}" x2="${x(r.hi)}" y1="${y-12}" y2="${y+12}" stroke="${col}" stroke-width="2.5"/>`;
+    if(r.lo>=XMIN)g+=`<line x1="${x(r.lo)}" x2="${x(r.lo)}" y1="${y-12}" y2="${y+12}" stroke="${col}" stroke-width="2.5"/>`;
+    if(r.hi<=XMAX)g+=`<line x1="${x(r.hi)}" x2="${x(r.hi)}" y1="${y-12}" y2="${y+12}" stroke="${col}" stroke-width="2.5"/>`;
+    g+=clipMarks(r.lo,r.hi,y,col,x);
     g+=`<circle cx="${x(d.m)}" cy="${y}" r="7" fill="var(--cyan)" stroke="#fff" stroke-width="2"/>`;
-    if(!narrow)g+=`<text x="${x(r.hi)+10}" y="${y+5}" font-size="13" fill="var(--orange)" font-weight="600">± ${money(r.moe)}</text>`;});
+    if(!narrow&&r.hi<XMAX-40)g+=`<text x="${x(r.hi)+10}" y="${y+5}" font-size="13" fill="var(--orange)" font-weight="600">± ${money(r.moe)}</text>`;});
   g+=`<line x1="${x(d.m)}" x2="${x(d.m)}" y1="${T-6}" y2="${H-B}" stroke="var(--cyan)" stroke-width="1.5" stroke-dasharray="3 4"/>`;
   g+=`<text x="${x(d.m)+6}" y="${H-B-8}" font-size="13" font-weight="600" fill="var(--cyan)">x̄ = ${money(d.m)}</text>`;
   if(show){g+=`<line x1="${x(MU)}" x2="${x(MU)}" y1="${T-6}" y2="${H-B}" stroke="var(--navyink)" stroke-width="2.5" stroke-dasharray="7 4"/>`;
@@ -255,7 +271,10 @@ function setSeg(id,v){for(const b of $(id).querySelectorAll("button"))b.setAttri
 function cleared(){const had=samples.length>0;samples=[];render();if(had)$("status").textContent="Settings changed, so the chart was cleared. Take new samples.";}
 $("lvl").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.dataset.v===lvl)return;lvl=b.dataset.v;setSeg("lvl",lvl);cleared();});
 $("mth").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.dataset.v===mth)return;mth=b.dataset.v;setSeg("mth",mth);cleared();
-  $("mthHint").textContent=mth==="z"?"σ = $50 comes from past audits.":"σ unknown: each sample uses its own s and t with n − 1 degrees of freedom.";});
+  mthHintSet();});
+function mthHintSet(){$("mthHint").textContent=mth==="z"?"σ = $"+SIGMA+" is known from past audits.":"σ unknown: each sample uses its own s and t with n − 1 degrees of freedom.";}
+$("sg").addEventListener("input",e=>{SIGMA=+e.target.value;$("sgOut").textContent="$"+SIGMA;$("popSd").textContent="$"+SIGMA;mthHintSet();});
+$("sg").addEventListener("change",cleared);
 $("n").addEventListener("input",e=>{n=+e.target.value;$("nOut").textContent=n;});
 $("n").addEventListener("change",cleared);
 $("one").addEventListener("click",()=>{draw1();render();});

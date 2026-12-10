@@ -80,7 +80,7 @@ td.blank{height:38px}
 <main>
 <section class="part band"><div class="col">
   <h2>Part 1. One sample</h2>
-  <p class="set">App settings: <b>sample size 50</b>, <b>95%</b>, method <b>z</b>, <b>Show the true mean off</b>. Click <b>Take 1 sample</b>.</p>
+  <p class="set">App settings: <b>sample size 50</b>, <b>σ = $50</b>, <b>95%</b>, method <b>z</b>, <b>Show the true mean off</b>. Click <b>Take 1 sample</b>.</p>
   <ol class="q">
     <li>Record your sample mean x̄, the margin of error and the confidence interval.
       <table><thead><tr><th>Sample mean x̄</th><th>Margin of error</th><th>95% confidence interval</th></tr></thead><tbody><tr><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr></tbody></table></li>
@@ -114,20 +114,21 @@ td.blank{height:38px}
 </div></section>
 
 <section class="part band"><div class="col">
-  <h2>Part 4. Sample size</h2>
-  <p class="set">Set <b>95%</b> and method <b>z</b>. Change the sample size, take one sample each time, and record the margin of error.</p>
+  <h2>Part 4. Sample size and spread</h2>
+  <p class="set">Set <b>95%</b>, method <b>z</b> and <b>σ = $50</b>. Change the sample size, take one sample each time, and record the margin of error.</p>
   <ol class="q" start="12">
     <li>Fill in the table. Then check one row with the formula 1.96 × 50/√n.
       <table><thead><tr><th>Sample size n</th><th>Margin of error from the app</th></tr></thead>
       <tbody><tr><td>25</td><td class="blank"></td></tr><tr><td>100</td><td class="blank"></td></tr><tr><td>200</td><td class="blank"></td></tr></tbody></table></li>
     <li>To cut the margin of error in half, by about how much must the sample size grow? What does that mean for the cost of an audit?<div class="lines" style="--n:2"></div></li>
+    <li>Set the sample size back to 50. Move <b>Population standard deviation, σ</b> to $25, take one sample, and record the margin of error: ________. Repeat with σ = $100: ________. What happens to the margin of error when σ doubles? If one vendor's invoices were much more consistent than another's, what would that mean for auditing them?<div class="lines" style="--n:3"></div></li>
   </ol>
 </div></section>
 
 <section class="part band"><div class="col">
   <h2>Part 5. When σ is unknown</h2>
   <p class="set">Set <b>sample size 10</b> and <b>95%</b>. Generate 20 samples with method <b>z</b>, then switch to method <b>t</b> and generate 20 more.</p>
-  <ol class="q" start="14">
+  <ol class="q" start="15">
     <li>With z, every interval has the same length. With t, the lengths vary. Why?<div class="lines" style="--n:2"></div></li>
     <li>With n = 10, the t critical value is 2.2622 instead of 1.9600. Why does the t method use a bigger critical value?<div class="lines" style="--n:2"></div></li>
   </ol>
@@ -135,7 +136,7 @@ td.blank{height:38px}
 
 <section class="part band"><div class="col">
   <h2>Part 6. Your recommendation</h2>
-  <ol class="q" start="16">
+  <ol class="q" start="17">
     <li>Based on your intervals, is $750 a believable average invoice? Write a two-sentence recommendation to your manager for the contract renewal, with a dollar figure to budget around.<div class="lines" style="--n:3"></div></li>
   </ol>
   <p class="tip">Looking ahead: a hypothesis test asks the same question formally: if the average really were $750, how unusual would our sample be?</p>
