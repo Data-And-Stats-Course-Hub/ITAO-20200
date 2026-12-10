@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interactive statistics apps</title>
+<meta name="description" content="Free, open interactive apps for teaching introductory business statistics: confidence intervals, regression sums of squares and more. Each app runs in the browser with no sign-in, and some come with a student activity.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a tidy teaching shelf: plain, confident, easy to scan
+   IDEA: a course catalog: each app is a labelled card on a shelf, grouped by topic
+   PICTURE: each card carries a small drawing of what the app shows (intervals, a fitted line)
+   COLOUR and TYPE: navy band, cyan/orange/green accents shared with the apps; Roboto
+   LAYOUT: header band, topic sections, a card grid that collapses to one column on phones */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1622);--paper:light-dark(#f4f6f9,#152131);--ink:light-dark(#212121,#e8edf3);--mute:light-dark(#6e7681,#9aa6b4);--line:light-dark(#d6dce4,#2a3a4e);--navy:#0a233f;--navyink:light-dark(#0a233f,#cfe0f2);--cyan:#0098c9;--orange:#e87722;--green:light-dark(#0a843d,#3fbf74);--gold:#c9972c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Roboto,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+.band{padding:clamp(26px,4vw,56px) max(5vw,16px)}
+.col{max-width:1100px;margin:0 auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--navy);color:#fff}
+header h1{margin:0 0 10px;font-size:clamp(32px,4.4vw,50px);line-height:1.05;text-wrap:balance}
+header p{margin:0;max-width:62ch;color:#cfe0f2;font-size:17px}
+header .by{margin-top:14px;color:var(--gold);font-weight:500;font-size:15px}
+</style>
+<header class="band"><div class="col">
+  <h1>Interactive statistics apps</h1>
+  <p>Free classroom apps for introductory business statistics. Each one runs in your browser: no sign-in, no installs, nothing to set up. Use them to demonstrate a concept in class, or give students the link and the activity.</p>
+  <div class="by">By Josephine Sarpong Akosa</div>
+</div></header>
+
+<style>
+.topic{margin:0 0 30px}
+.topic h2{margin:0 0 14px;font-size:22px;color:var(--navyink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:20px}
+.topic-lbl{font-size:13px;font-weight:700;color:var(--cyan)}
+.card{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg)}
+.thumb{background:var(--paper);border-bottom:1px solid var(--line);aspect-ratio:16/8}
+.thumb svg{display:block;width:100%;height:100%}
+.body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:8px;flex:1}
+.body h3{margin:0;font-size:19px;line-height:1.25;color:var(--navyink)}
+.body p{margin:0;color:var(--ink)}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tags span{font-size:13px;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:1px 9px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:auto;padding-top:8px}
+.acts a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:8px;font-weight:600;text-decoration:none;border:1px solid var(--navy);color:var(--navyink)}
+.acts a.go{background:var(--navy);color:#fff}
+.acts a:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+</style>
+<main class="band"><div class="col" id="shelf"></div></main>
+
+<style>
+footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
+footer a{color:inherit}
+</style>
+<footer class="band"><div class="col">Free to use, share and adapt with credit: code under the MIT License, teaching text under CC BY 4.0. All data in these apps are simulated or small teaching examples.</div></footer>
+
+<script>
+{
+/* ================================================================
+   THE LIST OF APPS. To add an app:
+   1. Put its folder (with an index.html inside) next to this file.
+   2. Copy one { ... } block below, paste it at the end of the list,
+      and change the details. "folder" is the folder's name.
+      "topic" shows as a small label on the card.
+   3. "activity" is optional: the name of a student activity page
+      inside the app's folder, or leave it as "".
+   4. "picture" picks the card drawing: "intervals", "regression",
+      "bell" or "bars".
+   ================================================================ */
+const APPS = [
+  {
+    topic: "Estimation",
+    title: "Invoice audit: confidence intervals",
+    folder: "confidence-intervals",
+    activity: "activity.html",
+    picture: "intervals",
+    tags: ["confidence intervals", "z and t", "sampling"],
+    text: "Audit a catering vendor's invoices. Each random sample builds a confidence interval; reveal the true mean to see how many intervals capture it."
+  },
+  {
+    topic: "Regression",
+    title: "Where does the variation go? SST = SSR + SSE",
+    folder: "regression-sums-of-squares",
+    activity: "",
+    picture: "regression",
+    tags: ["simple linear regression", "sums of squares", "r²"],
+    text: "Move the points and watch total variation split into what the line explains (SSR) and what it misses (SSE)."
+  }
+];
+
+/* card drawings (inline SVG, no image files needed) */
+const PICS = {
+  intervals: () => { let g=""; const ms=[52,47,55,49,40,51,58,46];
+    ms.forEach((m,i)=>{const y=22+i*14, miss=i===4; g+=`<line x1="${m*3.2-38}" x2="${m*3.2+38}" y1="${y}" y2="${y}" stroke="${miss?'#b1252c':'#e87722'}" stroke-width="6"/><circle cx="${m*3.2}" cy="${y}" r="4.5" fill="#0098c9"/>`;});
+    return g+`<line x1="160" x2="160" y1="10" y2="138" stroke="currentColor" stroke-width="2" stroke-dasharray="5 4"/>`; },
+  regression: () => { const pts=[[60,110],[95,92],[130,96],[170,70],[205,62],[240,48],[270,40]]; let g=`<line x1="40" x2="290" y1="${84}" y2="${84}" stroke="#6b7280" stroke-width="2" stroke-dasharray="6 5"/><line x1="40" x2="290" y1="122" y2="30" stroke="#b1252c" stroke-width="3"/>`;
+    pts.forEach(([x,y])=>{const yh=122-(x-40)*92/250; g+=`<line x1="${x+4}" x2="${x+4}" y1="${y}" y2="${yh}" stroke="#e87722" stroke-width="4"/><line x1="${x-4}" x2="${x-4}" y1="${yh}" y2="84" stroke="#0a843d" stroke-width="4"/><circle cx="${x}" cy="${y}" r="6" fill="#0098c9" stroke="#fff" stroke-width="2"/>`;});
+    return g; },
+  bell: () => { let d="M20 130"; for(let x=-3;x<=3.001;x+=0.1){d+=` L${160+x*45} ${130-100*Math.exp(-x*x/2)}`;} return `<path d="${d} L295 130 Z" fill="#0098c9" opacity=".25"/><path d="${d.replace('M20 130 L','M')}" fill="none" stroke="currentColor" stroke-width="2.5"/>`; },
+  bars: () => { const h=[30,60,95,110,80,45,20]; return h.map((v,i)=>`<rect x="${45+i*34}" y="${130-v}" width="28" height="${v}" fill="#0098c9" opacity="${.55+i*.05}"/>`).join(""); }
+};
+
+const esc = t => String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+document.getElementById("shelf").innerHTML = `<div class="grid">${APPS.map(a => `
+    <article class="card">
+      <div class="thumb" style="color:var(--navyink)"><svg viewBox="0 0 320 150" role="img" aria-label="${esc(a.title)}">${(PICS[a.picture] || PICS.bars)()}</svg></div>
+      <div class="body">
+        <span class="topic-lbl">${esc(a.topic)}</span>
+        <h3>${esc(a.title)}</h3>
+        <div class="tags">${a.tags.map(x => `<span>${esc(x)}</span>`).join("")}</div>
+        <p>${esc(a.text)}</p>
+        <div class="acts"><a class="go" href="${esc(a.folder)}/index.html">Open app</a>${a.activity ? `<a href="${esc(a.folder)}/${esc(a.activity)}">Student activity</a>` : ""}</div>
+      </div>
+    </article>`).join("")}</div>`;
+}
+</script>
+</body>
+</html>
