@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The one-way ANOVA lab: signal vs noise</title>
+<meta name="claude:search" content="An interactive lab for one-way ANOVA with three to five groups. Students set each group's mean, standard deviation and size, see the data as dot plots with the grand mean, and watch the between-group signal (MSTR) and within-group noise (MSE) form the F statistic, the ANOVA table, Levene's test and the F curve. Further tabs simulate why many t tests inflate the experimentwise error rate and how F behaves over repeated studies.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm classroom instrument, matched to the course slides (ITAO 20200 Lesson 13A)
+   IDEA: F = MSTR / MSE: how far the group means sit from the grand mean (signal), compared with
+         how much people inside a group differ (noise)
+   COLOUR: cream page, white cards; groups teal / brown / amber / violet / olive (as Lesson 13B); between (SSTR, MSTR) cyan,
+           within (SSE, MSE) plain black (gray blends in when projected), total and the grand mean navy, F and p green, reject red,
+           fail to reject blue (course colour code). Follows light/dark mode. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#F7F5F0,#0e1622);--card:light-dark(#ffffff,#152131);--ink:light-dark(#212121,#e8edf3);--mute:light-dark(#6e7681,#9aa6b4);--line:light-dark(#d6dce4,#2a3a4e);
+  --navy:#0a233f;--navyink:light-dark(#0a233f,#cfe0f2);--gold:#b09043;
+  --ga:light-dark(#00897B,#3cc7b6);--gb:light-dark(#8D5524,#d9a066);--gc:light-dark(#C98F00,#f2c14e);--gd:light-dark(#7B3FA0,#c39be0);--ge:light-dark(#827717,#c0ca33);
+  --btw:light-dark(#0098C9,#33b6e0);--wth:light-dark(#212121,#e8edf3);--tot:light-dark(#0a233f,#cfe0f2);
+  --green:light-dark(#0a843d,#3fbf74);--red:light-dark(#b1252c,#ff7b7b);--blue:light-dark(#005ab4,#7fb2ff);--orange:#E87722;--hl:light-dark(#fff4e8,#2e2418)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Roboto,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{max-width:1240px;margin:0 auto;padding-bottom:0!important}
+header h1{margin:0;font-size:clamp(26px,3.4vw,40px);line-height:1.08;font-weight:700;color:var(--navyink);text-wrap:balance}
+header p{margin:8px 0 0;max-width:82ch;color:var(--mute)}
+header .links{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:12px}
+header .links a{color:var(--navyink);font-weight:600;text-underline-offset:3px}
+header .tag{display:inline-block;margin-bottom:8px;color:var(--gold);font-weight:600;font-size:14px}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--btw);outline-offset:2px}
+.howto{max-width:1240px;margin:18px auto 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:980px){.howto{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.howto{grid-template-columns:minmax(0,1fr)}}
+.howto div{background:var(--card);border-radius:12px;padding:12px 14px;box-shadow:0 3px 12px rgba(12,35,64,.08);font-size:15px}
+.howto b{color:var(--navyink)}
+footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px;max-width:1240px;margin:0 auto}
+.wrap{display:grid;grid-template-columns:minmax(270px,330px) minmax(0,1fr);gap:clamp(18px,3vw,32px);align-items:start;max-width:1240px;margin:0 auto}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border-radius:16px;padding:18px;box-shadow:0 6px 22px rgba(12,35,64,.10)}
+.panel h2{margin:0 0 10px;font-size:18px;color:var(--navyink)}
+.panel h3{margin:14px 0 4px;font-size:15px;border-top:1px solid var(--line);padding-top:12px}
+select{width:100%;min-height:44px;font:500 16px Roboto,sans-serif;border-radius:8px;border:1px solid var(--navyink);background:var(--card);color:var(--ink);padding:6px 10px}
+.field{margin:4px 0}
+.field label{display:flex;justify-content:space-between;gap:8px;font-weight:500;font-size:14px}
+.field output{font-family:"Roboto Mono",monospace;white-space:nowrap}
+input[type=range]{width:100%;height:26px}
+.hint{font-size:13px;color:var(--mute);margin:4px 0 0}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.seg button{min-height:44px;border-radius:8px;border:1px solid var(--navyink);background:var(--card);color:var(--navyink);font:600 14px Roboto,sans-serif;cursor:pointer;padding:4px}
+.seg button[aria-pressed=true]{background:light-dark(var(--navy),#3d5a80);color:#fff;border-color:light-dark(var(--navy),#3d5a80)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.tabs button{min-height:44px;border-radius:999px;border:1px solid var(--navyink);background:var(--card);color:var(--navyink);font:600 15px Roboto,sans-serif;padding:6px 16px;cursor:pointer}
+.tabs button[aria-selected=true]{background:light-dark(var(--navy),#3d5a80);color:#fff;border-color:light-dark(var(--navy),#3d5a80)}
+.view[hidden]{display:none}
+.boxc{background:var(--card);border-radius:12px;box-shadow:0 6px 22px rgba(12,35,64,.10);padding:10px 12px;margin-bottom:14px}
+.boxc .k{color:var(--mute);font-size:13px;display:block;margin-bottom:4px}
+svg.plot{width:100%;display:block}
+.status{font-size:16px;max-width:82ch;margin:4px 0 14px}
+.cb1{color:var(--btw);font-weight:700}.cw{color:var(--wth);font-weight:700}.cn{color:var(--tot);font-weight:700}.ct{color:var(--green);font-weight:700}.cr{color:var(--red);font-weight:700}.cbl{color:var(--blue);font-weight:700}
+.tbl{overflow-x:auto}
+table.r{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:15px}
+table.r th,table.r td{padding:7px 10px;text-align:left;vertical-align:top}
+table.r.num td:not(:first-child),table.r.num th:not(:first-child){text-align:right;white-space:nowrap}
+table.r thead th{border-top:2px solid var(--navyink);border-bottom:1px solid var(--navyink);color:var(--navyink)}
+table.r tbody tr:last-child td{border-bottom:2px solid var(--navyink)}
+.meters{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center}
+@media(max-width:640px){.meters{grid-template-columns:minmax(0,1fr)}.meters .op{display:none}}
+.meter{border-left:6px solid var(--btw);padding:4px 10px}
+.meter.w{border-color:var(--wth)}.meter.f{border-color:var(--green)}
+.meter span{display:block;font-size:13px;color:var(--mute)}.meter b{font-size:22px;font-variant-numeric:tabular-nums}
+.op{font-size:24px;color:var(--mute);text-align:center}
+.lev{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;font-size:15px}
+.lev b{font-size:17px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+.btns button{min-height:44px;border-radius:8px;border:1px solid var(--navyink);background:var(--card);color:var(--navyink);font:600 15px Roboto,sans-serif;padding:6px 14px;cursor:pointer}
+.btns button.main{background:light-dark(var(--navy),#3d5a80);color:#fff;border-color:light-dark(var(--navy),#3d5a80)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:8px}
+@media(max-width:600px){.stats{grid-template-columns:minmax(0,1fr)}}
+.stat{border-left:5px solid var(--wth);padding:4px 10px}
+.stat span{display:block;font-size:13px;color:var(--mute)}.stat b{font-size:20px;font-variant-numeric:tabular-nums}
+.note{font-size:13px;color:var(--mute);margin-top:8px}
+.jump{max-width:1240px;margin:0 auto 14px;display:flex;flex-wrap:wrap;gap:8px 18px;font-size:15px}
+.jump a{color:var(--navyink);font-weight:500;text-underline-offset:3px}
+.learn{max-width:1240px;margin:0 auto;display:grid;gap:18px}
+.learn section{background:var(--card);border-radius:16px;padding:clamp(16px,2.4vw,26px);box-shadow:0 6px 22px rgba(12,35,64,.08);scroll-margin-top:12px}
+.learn h2{margin:0 0 10px;font-size:clamp(20px,2.2vw,26px);color:var(--navyink)}
+.learn p{max-width:82ch;margin:8px 0}
+.learn ol,.learn ul{max-width:82ch;padding-left:1.3em}
+.learn li{margin:6px 0}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+@media(max-width:900px){.three{grid-template-columns:minmax(0,1fr)}}
+.formula{font-size:clamp(16px,1.9vw,19px);margin:10px 0;padding:10px 14px;background:light-dark(#fffbe6,#1f2a1c);border-left:4px solid var(--gold);border-radius:6px;overflow-x:auto}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px}
+.frac>span:first-child{border-bottom:1.5px solid currentColor;padding:0 4px}
+.frac>span:last-child{padding:0 4px}
+details{border-top:1px solid var(--line);padding:10px 0}
+details:last-of-type{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;font-weight:500;min-height:28px}
+details p{margin:8px 0 0 1.2em}
+.see{color:var(--green);font-weight:500}
+.take{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media(max-width:900px){.take{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.take{grid-template-columns:minmax(0,1fr)}}
+.take div{border-top:4px solid var(--btw);padding-top:10px}
+.take div:nth-child(2){border-color:var(--wth)}.take div:nth-child(3){border-color:var(--red)}.take div:nth-child(4){border-color:var(--green)}
+dl.gl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;max-width:82ch}
+dl.gl dt{font-weight:700}dl.gl dd{margin:0}
+pre{background:light-dark(#f4f6f9,#0f1a28);border-radius:8px;padding:10px 12px;overflow-x:auto;font:13px/1.5 "Roboto Mono",monospace}
+.grp{border-left:5px solid var(--c);padding-left:10px;margin-top:10px}
+.grp h3{border:0;padding:0;margin:0 0 2px;color:var(--c)}
+.grp input[type=range]{accent-color:var(--acc,var(--c))}
+</style>
+</head>
+<body>
+<header class="band">
+  <span class="tag">Hypothesis testing · One-way ANOVA</span>
+  <h1>The one-way ANOVA lab: signal vs noise</h1>
+  <p>Three or more separate groups, one question: are the group averages really different, or is the gap just random variation? Set each group's average, spread and size. Watch the gaps between the group averages (the signal) and the spread inside the groups (the noise) turn into the <i>F</i> statistic, the ANOVA table and a decision.</p>
+  <nav class="links"><a href="../index.html">All apps</a><a href="activity.html">Student activity</a><a href="#learn">How it works</a><a href="#try">Try this</a><a href="#check">Check yourself</a></nav>
+</header>
+<div class="band" style="padding-top:0;padding-bottom:0">
+  <div class="howto">
+    <div><b>1. Pick a starting point.</b> A general scenario or a business example. Choose 3, 4 or 5 groups; each gets its own average, SD and size.</div>
+    <div><b>2. Compare signal and noise.</b> Tab 1 shows the data, the grand mean, MSTR (signal), MSE (noise), <i>F</i>, the ANOVA table and Levene's test.</div>
+    <div><b>3. See why not many <i>t</i> tests.</b> Tab 2 makes the groups truly equal and counts how often all those pairwise <i>t</i> tests raise at least one false alarm.</div>
+    <div><b>4. Repeat the study.</b> Tab 3 draws new samples again and again and builds the distribution of <i>F</i>.</div>
+  </div>
+</div>
+
+<main class="band">
+<div class="wrap">
+  <aside class="panel" aria-label="Settings">
+    <h2>Settings</h2>
+    <label for="preset" style="font-weight:500;font-size:15px">Start from</label>
+    <select id="preset">
+      <optgroup label="General scenarios">
+        <option value="clear">Clear gaps, little noise</option>
+        <option value="noisy">Same gaps, much more noise</option>
+        <option value="bigger">Same noise, bigger groups</option>
+        <option value="one">One group stands out</option>
+        <option value="null">No real difference</option>
+        <option value="uneq">Different spreads, different sizes</option>
+      </optgroup>
+      <optgroup label="Business examples">
+        <option value="sneakers">Sneaker brand names (marketing)</option>
+        <option value="pickwell">Warehouse layouts (operations)</option>
+        <option value="corbel">Expense-report apps (accounting)</option>
+        <option value="social">Social media engagement (marketing)</option>
+      </optgroup>
+    </select>
+    <p class="hint" id="presetNote"></p>
+    <h3>Number of groups (<i>k</i>)</h3>
+    <div class="seg" id="kseg" role="group" aria-label="Number of groups">
+      <button data-v="3" aria-pressed="true">3</button><button data-v="4" aria-pressed="false">4</button><button data-v="5" aria-pressed="false">5</button>
+    </div>
+    <div id="groups"></div>
+    <h3>Significance level α</h3>
+    <div class="seg" id="alpha" role="group" aria-label="Significance level">
+      <button data-v="0.10" aria-pressed="false">0.10</button>
+      <button data-v="0.05" aria-pressed="true">0.05</button>
+      <button data-v="0.01" aria-pressed="false">0.01</button>
+    </div>
+  </aside>
+
+  <section aria-label="Results">
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tb1" aria-selected="true" aria-controls="v1">1. Signal vs noise</button>
+      <button role="tab" id="tb2" aria-selected="false" aria-controls="v2">2. Why not many <i>t</i> tests?</button>
+      <button role="tab" id="tb3" aria-selected="false" aria-controls="v3">3. Repeat the study</button>
+    </div>
+
+    <div class="view" id="v1" role="tabpanel" aria-labelledby="tb1">
+      <div class="boxc"><span class="k" id="dotsCap"></span><svg class="plot" id="dots" height="300" role="img" aria-label="Dot plot of the groups with the grand mean"></svg></div>
+      <div class="boxc">
+        <span class="k">The test statistic: signal ÷ noise</span>
+        <div class="meters">
+          <div class="meter"><span>Signal: MSTR (between groups)</span><b class="cb1" id="mstr">–</b></div>
+          <div class="op">÷</div>
+          <div class="meter w"><span>Noise: MSE (within groups)</span><b class="cw" id="mse">–</b></div>
+          <div class="op">=</div>
+          <div class="meter f"><span>Test statistic <i>F</i></span><b class="ct" id="fval">–</b></div>
+        </div>
+      </div>
+      <div class="status" id="status" aria-live="polite"></div>
+      <div class="boxc tbl">
+        <span class="k">ANOVA table</span>
+        <table class="r num">
+          <thead><tr><th>Source</th><th>Sum of squares</th><th>df</th><th>Mean square</th><th><i>F</i></th><th><i>p</i>-value</th></tr></thead>
+          <tbody id="atab"></tbody>
+        </table>
+      </div>
+      <div class="boxc"><span class="k" id="curveCap"></span><svg class="plot" id="curve" height="200" role="img" aria-label="F curve with rejection region and the observed F"></svg></div>
+      <div class="boxc">
+        <span class="k">Levene's test: are the group variances equal? (<i>H</i><sub>0</sub>: σ₁² = σ₂² = … ; "similar spread" check)</span>
+        <div class="lev" id="lev"></div>
+      </div>
+    </div>
+
+    <div class="view" id="v2" role="tabpanel" aria-labelledby="tb2" hidden>
+      <div class="boxc">
+        <span class="k">Make all the population averages <b>equal</b> (keep your spreads, sizes, number of groups and α), run 2,000 studies, and in each one run (a) every pairwise <i>t</i> test, each at α, and (b) one ANOVA. How often does each approach wrongly say "some groups differ"?</span>
+        <div class="btns"><button class="main" id="fa">Run 2,000 studies</button></div>
+        <svg class="plot" id="fabars" height="250" role="img" aria-label="False alarm rates of many t tests and of ANOVA"></svg>
+        <div class="status" id="faText" aria-live="polite"></div>
+        <div class="tbl"><table class="r num" style="max-width:640px">
+          <thead><tr><th>Groups <i>k</i></th><th>Pairwise tests <i>c</i></th><th>α<sub>EW</sub> = 1 − (1 − α<sub>CW</sub>)<sup><i>c</i></sup></th></tr></thead>
+          <tbody id="ewtab"></tbody>
+        </table></div>
+        <p class="note">Each study draws new normal samples with your spreads and sizes and equal averages. The pairwise tests are pooled two-sample <i>t</i> tests (two-sided). The formula assumes independent tests; the pairwise tests share groups, so the simulated rate comes out a little lower. Changing a setting clears the result.</p>
+      </div>
+    </div>
+
+    <div class="view" id="v3" role="tabpanel" aria-labelledby="tb3" hidden>
+      <div class="boxc">
+        <span class="k">Treat the settings as the populations. Each draw takes a new random sample from every group, runs the ANOVA and records <i>F</i>. The curve is the <i>F</i> distribution that holds when all the means are equal.</span>
+        <div class="btns"><button class="main" id="d1">Draw 1 study</button><button id="d100">Draw 100</button><button id="d1000">Draw 1,000</button><button id="dclr">Clear</button></div>
+        <svg class="plot" id="hist" height="260" role="img" aria-label="Histogram of F from repeated studies"></svg>
+        <div class="stats">
+          <div class="stat" style="border-color:var(--green)"><span>Studies drawn</span><b id="hN">0</b></div>
+          <div class="stat" style="border-color:var(--red)"><span id="hRlab">Share with F ≥ critical value</span><b id="hR">–</b></div>
+          <div class="stat"><span>Average F</span><b id="hM">–</b></div>
+        </div>
+        <p class="note" id="lastDraw"></p>
+        <p class="note">Changing a setting clears the draws, so the histogram never mixes settings.</p>
+      </div>
+    </div>
+    <p class="note" id="dataNote"></p>
+  </section>
+</div>
+</main>
+
+<div class="band" style="padding-top:0">
+<nav class="jump" aria-label="Jump to"><span style="color:var(--mute)">Jump to:</span><a href="#learn">The question</a><a href="#ss">Sums of squares</a><a href="#f">Mean squares and F</a><a href="#dist">The F distribution</a><a href="#needs">What ANOVA needs</a><a href="#many">Why not many t tests</a><a href="#after">After a significant F</a><a href="#r">In R</a><a href="#mistakes">Misreadings</a><a href="#try">Try this</a><a href="#check">Check yourself</a><a href="#glossary">Symbols</a><a href="#takeaways">Takeaways</a></nav>
+<div class="learn">
+  <section id="learn">
+    <h2>The question: do the group averages differ at all?</h2>
+    <p>A <b>one-way analysis of variance (ANOVA)</b> compares the averages of <b>three or more separate groups</b> formed by one factor: different brands shown to different customers, different layouts used by different workers. Each observation belongs to exactly one group.</p>
+    <p>Samples almost never have equal averages, even when the populations do. ANOVA asks whether the group averages are farther apart than the spread inside the groups would produce by chance.</p>
+    <div class="formula"><i>H</i><sub>0</sub>: μ<sub>1</sub> = μ<sub>2</sub> = … = μ<sub><i>k</i></sub> &nbsp;&nbsp; vs &nbsp;&nbsp; <i>H<sub>a</sub></i>: not all μ<sub><i>j</i></sub> are equal</div>
+    <p><i>H<sub>a</sub></i> is <b>not</b> "μ<sub>1</sub> ≠ μ<sub>2</sub> ≠ μ<sub>3</sub>": two means may be equal while a third differs.</p>
+  </section>
+  <section id="ss">
+    <h2>Three sums of squares</h2>
+    <div class="three">
+      <div><p class="cb1">Between groups (signal)</p><div class="formula">SSTR = Σ <i>n<sub>j</sub></i>(<i>x̄<sub>j</sub></i> − <i>x̿</i>)²</div><p>How far each group average sits from the grand mean, weighted by group size.</p></div>
+      <div><p class="cw">Within groups (noise)</p><div class="formula">SSE = Σ (<i>n<sub>j</sub></i> − 1)<i>s<sub>j</sub></i>²</div><p>Each group's own spread, weighted by <i>n<sub>j</sub></i> − 1.</p></div>
+      <div><p class="cn">Total</p><div class="formula">SST = SSTR + SSE</div><p>Every value's distance from the grand mean, ignoring the groups.</p></div>
+    </div>
+    <p>The <b>grand mean</b> <i>x̿</i> is the average of all <i>n<sub>T</sub></i> values. With unequal group sizes, weight each group average by its size: <i>x̿</i> = Σ <i>n<sub>j</sub>x̄<sub>j</sub></i> ÷ <i>n<sub>T</sub></i>.</p>
+  </section>
+  <section id="f">
+    <h2>Mean squares and <i>F</i></h2>
+    <div class="formula">MSTR = <span class="frac"><span>SSTR</span><span><i>k</i> − 1</span></span> &nbsp;&nbsp; MSE = <span class="frac"><span>SSE</span><span><i>n<sub>T</sub></i> − <i>k</i></span></span> &nbsp;&nbsp; <i>F</i> = <span class="frac"><span>MSTR</span><span>MSE</span></span></div>
+    <ul>
+      <li><b>MSE</b> pools the group variances, like the pooled variance <i>s<sub>p</sub></i>² of the equal-variance <i>t</i> test. With equal group sizes it is simply their average.</li>
+      <li>If <i>H</i><sub>0</sub> is true, MSTR and MSE both estimate the same noise, so <i>F</i> is <b>near 1</b>.</li>
+      <li>If the means really differ, MSTR also carries the group effect, so <i>F</i> is <b>well above 1</b>.</li>
+      <li>More spread inside the groups raises MSE and lowers <i>F</i>; bigger groups raise MSTR for the same gaps and raise <i>F</i>.</li>
+    </ul>
+  </section>
+  <section id="dist">
+    <h2>The <i>F</i> distribution and the decision</h2>
+    <p><i>F</i> can't be negative and its distribution is skewed right. Its shape depends on two degrees of freedom: numerator <i>df</i><sub>TR</sub> = <i>k</i> − 1 and denominator <i>df</i><sub>E</sub> = <i>n<sub>T</sub></i> − <i>k</i>.</p>
+    <p>Only a <b>large</b> <i>F</i> counts against <i>H</i><sub>0</sub>, so the test is always <b>upper tail</b>, even though <i>H<sub>a</sub></i> says "not all equal". Reject <i>H</i><sub>0</sub> if <i>F</i> ≥ the critical value, or equivalently if <i>p</i> ≤ α.</p>
+    <p>Write the result as <b><i>F</i>(<i>df</i><sub>TR</sub>, <i>df</i><sub>E</sub>) = <i>F</i>, <i>p</i> = value</b>, for example <i>F</i>(2, 27) = 4.09, <i>p</i> = 0.028. The book's technology page (<i>F</i>-Distribution, area "right") gives the critical value and the <i>p</i>-value; it stops at <i>F</i> = 20, so beyond that report <i>p</i> &lt; the value shown at 20.</p>
+  </section>
+  <section id="needs">
+    <h2>What ANOVA needs</h2>
+    <ul>
+      <li><b>Independent</b> random samples: each observation in one group, nothing linking the groups.</li>
+      <li>Each population <b>roughly normal</b> (forgiving when groups aren't tiny).</li>
+      <li><b>Similar spread</b> (equal population variances). Rule of thumb: the largest variance no more than about 4 times the smallest. Levene's test checks it formally; with very different spreads <b>and</b> sizes, the <i>F</i> test's false-alarm rate drifts away from α (try the "Different spreads, different sizes" scenario on tab 2).</li>
+    </ul>
+  </section>
+  <section id="many">
+    <h2>Why not just run many <i>t</i> tests?</h2>
+    <p>With <i>k</i> groups there are <i>c</i> = <i>k</i>(<i>k</i> − 1)/2 pairs. Each <i>t</i> test at the comparisonwise level α<sub>CW</sub> has a chance of a false alarm, and the chances add up. The <b>experimentwise error rate</b> α<sub>EW</sub>, the chance of at least one false alarm in the whole set, is about</p>
+    <div class="formula">α<sub>EW</sub> = 1 − (1 − α<sub>CW</sub>)<sup><i>c</i></sup></div>
+    <p>With 3 groups and α<sub>CW</sub> = 0.05 that is 14.3%; with 5 groups, 40.1%. ANOVA asks one question ("are all the means equal?") with one α.</p>
+  </section>
+  <section id="after">
+    <h2>After a significant <i>F</i></h2>
+    <p>A significant <i>F</i> says the means are not all equal. It does <b>not</b> say which groups differ. That is the job of <b>post-hoc tests</b> (Fisher's LSD, Bonferroni, Tukey's HSD), which compare pairs while keeping α<sub>EW</sub> under control.</p>
+  </section>
+  <section id="r">
+    <h2>The same steps in R</h2>
+    <pre>library(psych); library(car)
+describeBy(data$Outcome, data$Group, fast = TRUE)
+leveneTest(data$Outcome ~ data$Group, center = mean)
+model &lt;- aov(Outcome ~ Group, data = data)
+summary(model)</pre>
+    <p>The <code>summary()</code> output is the ANOVA table: the <code>Group</code> row holds <i>df</i><sub>TR</sub>, SSTR, MSTR, <i>F</i> and <code>Pr(&gt;F)</code>; the <code>Residuals</code> row holds <i>df</i><sub>E</sub>, SSE and MSE. (R's <code>leveneTest</code> centres on the median unless you write <code>center = mean</code>; this app uses the mean.)</p>
+  </section>
+  <section id="mistakes">
+    <h2>Common misreadings</h2>
+    <ul>
+      <li><b>"F is significant, so every group differs."</b> Only "not all equal". Which pairs differ needs post-hoc tests.</li>
+      <li><b>"The biggest average is the best, so it's proven."</b> Not without post-hoc tests, and not at all if <i>F</i> is not significant.</li>
+      <li><b>Splitting α between two tails.</b> The <i>F</i> test uses the upper tail only.</li>
+      <li><b>Swapping the df.</b> Numerator (groups) first: <i>F</i>(<i>k</i> − 1, <i>n<sub>T</sub></i> − <i>k</i>).</li>
+      <li><b>"p &gt; 0.05, so the groups are equal."</b> Failing to reject means not enough evidence of a difference.</li>
+      <li><b>Averaging the group means when group sizes differ.</b> Weight each mean by its group size to get the grand mean.</li>
+    </ul>
+  </section>
+  <section id="try">
+    <h2>Try this</h2>
+    <details><summary>1. Pick "Clear gaps, little noise", then "Same gaps, much more noise". What happens to MSTR, MSE and <i>F</i>?</summary><p class="see">MSTR stays 640 (same gaps, same sizes), but MSE rises from 64 to 400, so <i>F</i> falls from 10.00 to 1.60 and <i>p</i> rises from 0.000562 to 0.220: significant becomes not significant.</p></details>
+    <details><summary>2. Now pick "Same noise, bigger groups" (the noisy groups with 40 instead of 10 people each).</summary><p class="see">MSE stays 400, but MSTR grows to 2,560 (each squared gap is weighted by a bigger <i>n<sub>j</sub></i>), so <i>F</i>(2, 117) = 6.40, <i>p</i> = 0.002: the same gaps are now convincing.</p></details>
+    <details><summary>3. Pick "One group stands out". Is <i>F</i> significant? Does ANOVA tell you which group differs?</summary><p class="see"><i>F</i>(2, 27) = 4.80, <i>p</i> = 0.016: reject <i>H</i><sub>0</sub>. The dot plot suggests group 3, but ANOVA itself only says "not all equal"; post-hoc tests check the pairs.</p></details>
+    <details><summary>4. Pick "No real difference". Set <i>k</i> to 5, open tab 2 and run 2,000 studies.</summary><p class="see">The pairwise <i>t</i> tests raise at least one false alarm in roughly 25–30% of the studies (10 tests each); ANOVA stays near 5%.</p></details>
+    <details><summary>5. Stay on "No real difference", open tab 3 and draw 1,000 studies.</summary><p class="see">The histogram follows the <i>F</i> curve; the average <i>F</i> is close to 1, and about 5% of the studies land past the critical value (false alarms).</p></details>
+    <details><summary>6. Switch to "Clear gaps, little noise" and draw 1,000 studies on tab 3.</summary><p class="see">The histogram moves far to the right of the curve: most studies give <i>F</i> past the critical value. That share is the power of the test.</p></details>
+    <details><summary>7. Pick "Different spreads, different sizes" and run tab 2.</summary><p class="see">Levene's test flags the spreads on tab 1, and on tab 2 even the ANOVA raises false alarms far more often than 5%: the small groups are the noisy ones, so pooling them into MSE understates the noise.</p></details>
+  </section>
+  <section id="check">
+    <h2>Check yourself</h2>
+    <p>Try each one before opening the answer.</p>
+    <details><summary>1. Three groups of 10 have averages 8.0, 7.0 and 4.5. Find the grand mean and SSTR.</summary><p>Equal sizes, so <i>x̿</i> = (8.0 + 7.0 + 4.5)/3 = 6.5. SSTR = 10(1.5)² + 10(0.5)² + 10(−2)² = 22.5 + 2.5 + 40 = 65.</p></details>
+    <details><summary>2. SSTR = 65 and SSE = 214.5 with <i>k</i> = 3 and <i>n<sub>T</sub></i> = 30. Find <i>F</i> and write the result if <i>p</i> = 0.028.</summary><p>MSTR = 65/2 = 32.50; MSE = 214.5/27 = 7.944; <i>F</i> = 4.09. <i>F</i>(2, 27) = 4.09, <i>p</i> = 0.028: reject <i>H</i><sub>0</sub> at α = 0.05.</p></details>
+    <details><summary>3. An ANOVA gives <i>F</i> = 0.9. What does that say about the signal and the noise?</summary><p>The gaps between the group averages are about the size of the variation inside the groups: no evidence the means differ.</p></details>
+    <details><summary>4. Business: a manager compares four store layouts with six <i>t</i> tests at 0.05 and celebrates one significant pair. What would you tell her?</summary><p>With six tests, the chance of at least one false alarm is about 1 − 0.95⁶ = 26%. Run one ANOVA first, then post-hoc tests that control α<sub>EW</sub>.</p></details>
+    <details><summary>5. Why is the <i>F</i> test upper tail only?</summary><p>Any kind of difference among the means makes MSTR, and so <i>F</i>, larger. Small values of <i>F</i> mean the groups look alike, which is no evidence against <i>H</i><sub>0</sub>.</p></details>
+  </section>
+  <section id="glossary">
+    <h2>Symbols</h2>
+    <dl class="gl">
+      <dt><i>k</i></dt><dd>number of groups (levels of the factor)</dd>
+      <dt><i>n<sub>j</sub></i>, <i>n<sub>T</sub></i></dt><dd>size of group <i>j</i>; total sample size</dd>
+      <dt><i>x̄<sub>j</sub></i>, <i>s<sub>j</sub></i></dt><dd>average and standard deviation of group <i>j</i></dd>
+      <dt><i>x̿</i></dt><dd>grand mean of all the values</dd>
+      <dt>SSTR, MSTR</dt><dd>sum of squares and mean square for treatments (between groups)</dd>
+      <dt>SSE, MSE</dt><dd>sum of squares and mean square for error (within groups)</dd>
+      <dt>SST</dt><dd>total sum of squares = SSTR + SSE</dd>
+      <dt><i>F</i>(<i>df</i><sub>TR</sub>, <i>df</i><sub>E</sub>)</dt><dd>test statistic MSTR ÷ MSE with <i>k</i> − 1 and <i>n<sub>T</sub></i> − <i>k</i> degrees of freedom</dd>
+      <dt>α<sub>CW</sub>, α<sub>EW</sub></dt><dd>comparisonwise error rate (one test) and experimentwise error rate (at least one false alarm in a set of tests)</dd>
+    </dl>
+  </section>
+  <section id="takeaways">
+    <h2>Takeaways</h2>
+    <div class="take">
+      <div><b><i>F</i> = signal ÷ noise.</b><p>Gaps between group averages (MSTR) compared with spread inside the groups (MSE).</p></div>
+      <div><b>Noise and size matter.</b><p>More spread lowers <i>F</i>; bigger groups make the same gaps more convincing.</p></div>
+      <div><b>One test, one α.</b><p>Many pairwise <i>t</i> tests inflate α<sub>EW</sub>; ANOVA keeps it at α.</p></div>
+      <div><b>"Not all equal" is not "which".</b><p>A significant <i>F</i> calls for post-hoc tests to find the pairs that differ.</p></div>
+    </div>
+  </section>
+</div>
+</div>
+<footer class="band">Created by Josephine Sarpong Akosa. Free to use, share and adapt: code under the MIT License, teaching text under CC BY 4.0 (see the LICENSE file). Made-up data for teaching; the business examples use illustrative numbers.</footer>
+<script>
+{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const GCOL=["--ga","--gb","--gc","--gd","--ge"];
+// ---------- presets: names, unit, slider ranges [min,max,step] for mean / SD / n, decimals, groups [mean, SD, n]
+const GEN={unit:"points",m:[0,100,1],s:[1,30,1],n:[3,60,1],dec:0};
+const gnames=k=>Array.from({length:k},(_,i)=>"Group "+(i+1));
+const P={
+ clear:{...GEN,names:gnames(3),g:[[50,8,10],[58,8,10],[66,8,10]],note:"Averages 8 points apart; small spread inside each group."},
+ noisy:{...GEN,names:gnames(3),g:[[50,20,10],[58,20,10],[66,20,10]],note:"The same gaps, but each group is far more spread out."},
+ bigger:{...GEN,names:gnames(3),g:[[50,20,40],[58,20,40],[66,20,40]],note:"The noisy groups again, with 40 people each instead of 10."},
+ one:{...GEN,names:gnames(3),g:[[50,10,10],[50,10,10],[62,10,10]],note:"Two groups alike, one group higher."},
+ null:{...GEN,names:gnames(3),g:[[60,10,10],[60,10,10],[60,10,10]],note:"All population averages equal: try tabs 2 and 3."},
+ uneq:{...GEN,names:gnames(3),g:[[50,4,30],[55,15,6],[52,20,5]],note:"Small groups are the noisy ones: check Levene's test, then tab 2."},
+ sneakers:{names:["Nike","Adidas","New Balance"],unit:"desire rating (1–10)",m:[1,10,0.1],s:[0.1,5,0.01],n:[3,40,1],dec:2,
+   g:[[8,Math.sqrt(82/9),10],[7,Math.sqrt(104/9),10],[4.5,Math.sqrt(28.5/9),10]],note:"Lesson 13A slides: the same sneaker ad with three brand names. Illustrative ratings, not real brand data."},
+ pickwell:{names:["Aisle","Zone","Wave"],unit:"minutes to pick an order",m:[5,25,0.1],s:[0.1,6,0.01],n:[3,40,1],dec:2,
+   g:[[11.4,Math.sqrt(2.30),5],[13.5,Math.sqrt(1.90),6],[18.2,Math.sqrt(2.20),5]],note:"Made-up company (Lesson 13A worksheet): three warehouse layouts, unequal group sizes."},
+ corbel:{names:["App A","App B","App C"],unit:"minutes to file a report",m:[10,40,0.5],s:[0.5,10,0.01],n:[3,40,1],dec:2,
+   g:[[22,3,6],[24,Math.sqrt(12),6],[25,Math.sqrt(10.5),6]],note:"Made-up firm (Lesson 13A worksheet): three expense-report apps."},
+ social:{names:["TikTok","Instagram","YouTube"],unit:"engagement per post (hundreds)",m:[0,30,0.1],s:[0.5,10,0.01],n:[3,40,1],dec:2,
+   g:[[17.2,Math.sqrt(12.7),5],[12.2,Math.sqrt(8.2),5],[7.0,Math.sqrt(5.0),5]],note:"Made-up numbers (Lesson 13A practice): the same video on three platforms."}
+};
+let C=P.clear,K=3,G=[],ALPHA=0.05,draws=[],faRes=null;
+// ---------- distributions
+function lgam(x){const c=[76.18009172947146,-86.50532032941677,24.01409824083091,-1.231739572450155,0.1208650973866179e-2,-0.5395239384953e-5];let y=x,t=x+5.5;t-=(x+0.5)*Math.log(t);let s=1.000000000190015;for(const q of c)s+=q/++y;return -t+Math.log(2.5066282746310005*s/x);}
+function bcf(a,b,x){let qab=a+b,qap=a+1,qam=a-1,c=1,d=1-qab*x/qap;if(Math.abs(d)<1e-30)d=1e-30;d=1/d;let h=d;for(let m=1;m<=300;m++){const m2=2*m;let aa=m*(b-m)*x/((qam+m2)*(a+m2));d=1+aa*d;if(Math.abs(d)<1e-30)d=1e-30;c=1+aa/c;if(Math.abs(c)<1e-30)c=1e-30;d=1/d;h*=d*c;aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2));d=1+aa*d;if(Math.abs(d)<1e-30)d=1e-30;c=1+aa/c;if(Math.abs(c)<1e-30)c=1e-30;d=1/d;const del=d*c;h*=del;if(Math.abs(del-1)<3e-12)break;}return h;}
+function ibeta(a,b,x){if(x<=0)return 0;if(x>=1)return 1;const bt=Math.exp(lgam(a+b)-lgam(a)-lgam(b)+a*Math.log(x)+b*Math.log(1-x));return x<(a+1)/(a+b+2)?bt*bcf(a,b,x)/a:1-bt*bcf(b,a,1-x)/b;}
+const pF=(F,d1,d2)=>F<=0?1:ibeta(d2/2,d1/2,d2/(d2+d1*F));           // upper-tail probability
+function Fq(pr,d1,d2){let lo=0,hi=1000;for(let i=0;i<100;i++){const m=(lo+hi)/2;pF(m,d1,d2)>pr?lo=m:hi=m;}return (lo+hi)/2;}
+const Fpdf=(x,d1,d2)=>x<=0?0:Math.exp(lgam((d1+d2)/2)-lgam(d1/2)-lgam(d2/2)+(d1/2)*Math.log(d1/d2)+(d1/2-1)*Math.log(x)-((d1+d2)/2)*Math.log(1+d1*x/d2));
+const p2t=(t,df)=>ibeta(df/2,0.5,df/(df+t*t));                         // two-sided t
+// ---------- dots drawn to match the settings exactly (evenly spread normal scores)
+function ninv(p){const a=[-39.69683028665376,220.9460984245205,-275.9285104469687,138.357751867269,-30.66479806614716,2.506628277459239],b=[-54.47609879822406,161.5858368580409,-155.6989798598866,66.80131188771972,-13.28068155288572],c=[-0.007784894002430293,-0.3223964580411365,-2.400758277161838,-2.549732539343734,4.374664141464968,2.938163982698783],d=[0.007784695709041462,0.3224671290700398,2.445134137142996,3.754408661907416];
+  if(p<0.02425){const r=Math.sqrt(-2*Math.log(p));return (((((c[0]*r+c[1])*r+c[2])*r+c[3])*r+c[4])*r+c[5])/((((d[0]*r+d[1])*r+d[2])*r+d[3])*r+1);}
+  if(p>1-0.02425){const r=Math.sqrt(-2*Math.log(1-p));return -(((((c[0]*r+c[1])*r+c[2])*r+c[3])*r+c[4])*r+c[5])/((((d[0]*r+d[1])*r+d[2])*r+d[3])*r+1);}
+  const q=p-0.5,r=q*q;return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1);}
+function exact(m,s,n,shift){let z=Array.from({length:n},(_,i)=>ninv(((i+0.5+shift)%n)/n||0.5/n));const mz=z.reduce((a,v)=>a+v,0)/n;z=z.map(v=>v-mz);
+  const sd=Math.sqrt(z.reduce((a,v)=>a+v*v,0)/(n-1));return z.map(v=>m+s*v/sd);}
+// ---------- ANOVA from group summaries
+function anova(gs){const k=gs.length,nT=gs.reduce((a,g)=>a+g[2],0),gm=gs.reduce((a,g)=>a+g[0]*g[2],0)/nT;
+  const sstr=gs.reduce((a,g)=>a+g[2]*(g[0]-gm)**2,0),sse=gs.reduce((a,g)=>a+(g[2]-1)*g[1]**2,0),d1=k-1,d2=nT-k;
+  const mstr=sstr/d1,mse=sse/d2,F=mse>0?mstr/mse:0;return {k,nT,gm,sstr,sse,sst:sstr+sse,d1,d2,mstr,mse,F,p:pF(F,d1,d2),crit:Fq(ALPHA,d1,d2)};}
+function anovaRaw(arr){return anova(arr.map(a=>{const m=mean(a);return [m,Math.sqrt(vr(a,m)),a.length];}));}
+function levene(arr){const z=arr.map(a=>{const m=mean(a);return a.map(v=>Math.abs(v-m));});const A=anovaRaw(z);return {F:A.F,d1:A.d1,d2:A.d2,p:A.p};}
+// ---------- formatting
+const fn=(v,d)=>{const s=Math.abs(v).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});return (v<0?"−":"")+s;};
+const fp=p=>p<0.0000005?"< 0.000001":p.toFixed(6);   // six decimals, rounded like the F tab of the technology page
+const fpr=p=>p<0.001?"< 0.001":"= "+p.toFixed(3);
+const D=()=>C.dec;
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+// ---------- controls
+function buildGroups(){
+  let h="";for(let j=0;j<K;j++){const nm=C.names[j]||("Group "+(j+1));
+    h+=`<div class="grp" style="--c:var(${GCOL[j]})${j===2?';--acc:light-dark(#9a6d00,#f2c14e)':''}"><h3>${esc(nm)}</h3>
+      <div class="field"><label for="m${j}"><span>Average (<i>x̄</i><sub>${j+1}</sub>)</span><output id="m${j}o"></output></label><input id="m${j}" type="range" min="${C.m[0]}" max="${C.m[1]}" step="${C.m[2]}"></div>
+      <div class="field"><label for="s${j}"><span>Spread, SD (<i>s</i><sub>${j+1}</sub>)</span><output id="s${j}o"></output></label><input id="s${j}" type="range" min="${C.s[0]}" max="${C.s[1]}" step="${C.s[2]}"></div>
+      <div class="field"><label for="n${j}"><span>Size (<i>n</i><sub>${j+1}</sub>)</span><output id="n${j}o"></output></label><input id="n${j}" type="range" min="${C.n[0]}" max="${C.n[1]}" step="${C.n[2]}"></div></div>`;}
+  $("groups").innerHTML=h;
+  for(let j=0;j<K;j++){["m","s","n"].forEach((t,i)=>{const e=$(t+j);e.value=G[j][i];e.addEventListener("input",()=>{G[j][i]=+e.value;reset();render();});});}
+}
+function setPressed(g,v){document.querySelectorAll(`#${g} button`).forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===String(v)));}
+function loadPreset(key){C={...P[key],names:[...P[key].names]};G=P[key].g.map(g=>[...g]);K=G.length;setPressed("kseg",K);$("presetNote").textContent=C.note;buildGroups();reset();render();}
+function setK(k){
+  if(k>G.length){const A=anova(G);const sAvg=Math.sqrt(A.mse);const nAvg=Math.round(A.nT/G.length);
+    while(G.length<k){const r=v=>Math.round(v/C.m[2])*C.m[2];G.push([Math.min(C.m[1],Math.max(C.m[0],r(A.gm))),Math.min(C.s[1],Math.max(C.s[0],sAvg)),nAvg]);C.names.push("Group "+G.length);}}
+  else G=G.slice(0,k);
+  K=k;setPressed("kseg",K);buildGroups();reset();render();}
+function reset(){draws=[];faRes=null;}
+// ---------- render
+let LAST=null;
+function render(){
+  const d=D(),sd=Math.max(1,d),u=C.unit;
+  for(let j=0;j<K;j++){$("m"+j+"o").textContent=fn(G[j][0],d===0?0:Math.min(2,d));$("s"+j+"o").textContent=fn(G[j][1],sd);$("n"+j+"o").textContent=G[j][2];}
+  const A=anova(G);LAST=A;
+  const data=G.map((g,j)=>exact(g[0],g[1],g[2],j*0.31));
+  $("dotsCap").innerHTML=`Each dot is one observation (${esc(u)}). Thick ticks: group averages; dashed navy line: grand mean; <span class="cb1">cyan arrows: between groups (signal)</span>; <span class="cw">shaded bands: ±1 SD within each group (noise)</span>.`;
+  dots(data,A);
+  $("mstr").textContent=fn(A.mstr,3);$("mse").textContent=fn(A.mse,3);$("fval").textContent=fn(A.F,3);
+  const rej=A.F>=A.crit;
+  const rows=[["Treatments (between)",`<span class="cb1">${fn(A.sstr,3)}</span>`,A.d1,`<span class="cb1">${fn(A.mstr,3)}</span>`,`<span class="ct">${fn(A.F,3)}</span>`,`<span class="ct">${fp(A.p)}</span>`],
+    ["Error (within)",`<span class="cw">${fn(A.sse,3)}</span>`,A.d2,`<span class="cw">${fn(A.mse,3)}</span>`,"",""],
+    ["Total",`<span class="cn">${fn(A.sst,3)}</span>`,A.nT-1,"","",""]];
+  $("atab").innerHTML=rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("");
+  const cap20=A.F>20;
+  let msg=`Grand mean <span class="cn">${fn(A.gm,Math.max(2,d))}</span>. <b>F(${A.d1}, ${A.d2}) = ${fn(A.F,2)}, p ${fpr(A.p)}</b>; critical value at α = ${ALPHA}: <span class="cr">${A.crit.toFixed(4)}</span>. `;
+  msg+=rej?`<span class="cr">Reject H<sub>0</sub></span>: the averages are not all equal. Which groups differ is a question for post-hoc tests.`:`<span class="cbl">Fail to reject H<sub>0</sub></span>: the gaps between the averages are within what the noise could produce.`;
+  if(cap20)msg+=` <span class="note">(The book's technology page stops at F = 20; it would show p &lt; ${fp(pF(20,A.d1,A.d2))}.)</span>`;
+  $("status").innerHTML=msg;
+  $("curveCap").innerHTML=`<i>F</i> distribution with ${A.d1} and ${A.d2} degrees of freedom. <span class="cr">Red: rejection region (upper tail, α = ${ALPHA})</span>; <span class="ct">green: your F</span>.`;
+  curve(A);
+  const L=levene(data),ratio=Math.max(...G.map(g=>g[1]**2))/Math.min(...G.map(g=>g[1]**2)),lu=L.p<=0.05;
+  $("lev").innerHTML=`<span>Largest ÷ smallest variance: <b>${ratio.toFixed(2)}</b></span><span><i>F</i>(${L.d1}, ${L.d2}) = <b>${L.F.toFixed(3)}</b></span><span><i>p</i> ${L.p<0.0000005?"":"= "}<b class="${lu?"cr":"cbl"}">${fp(L.p)}</b></span><span>${lu?"The spreads differ: the equal-variance condition is in doubt.":"No evidence the spreads differ: the similar-spread condition looks fine."}</span>`;
+  $("dataNote").textContent=C.note;
+  ewtable();hist();fabars();
+}
+function niceTicks(a,b){const span=b-a,raw=span/6,p=Math.pow(10,Math.floor(Math.log10(raw))),st=[1,2,5,10].map(k=>k*p).find(s=>s>=raw);const out=[];for(let v=Math.ceil(a/st)*st;v<=b+1e-9;v+=st)out.push(+v.toFixed(10));return {out,dec:st>=1?0:st>=0.1?1:2};}
+function dots(data,A){
+  const svg=$("dots"),W=svg.clientWidth||800,rowH=Math.min(62,Math.max(44,250/K)),top=26,H=top+K*rowH+44,L=112,R=20;
+  const all=data.flat(),lo=Math.min(...all),hi=Math.max(...all),pad=(hi-lo)*0.06||1,a=lo-pad,b=hi+pad,X=v=>L+(v-a)/(b-a)*(W-L-R);
+  const mute=css("--mute"),btw=css("--btw"),wth=css("--wth"),tot=css("--tot");
+  const rad=Math.max(2.5,Math.min(5.5,170/Math.sqrt(all.length)));let g="";
+  const ax=top+K*rowH+6;
+  data.forEach((arr,j)=>{const y=top+j*rowH+rowH/2,c=css(GCOL[j]),m=G[j][0],s=G[j][1],band=rowH*0.72;
+    g+=`<rect x="${X(m-s)}" y="${y-band/2}" width="${Math.max(1,X(m+s)-X(m-s))}" height="${band}" rx="4" fill="${wth}" opacity=".10"/>`;
+    arr.forEach((v,i)=>g+=`<circle cx="${X(v)}" cy="${y+(((i*7)%11)/10-0.5)*band*0.75}" r="${rad}" fill="${c}" fill-opacity=".85"/>`);
+    g+=`<line x1="${X(m)}" x2="${X(m)}" y1="${y-band/2-2}" y2="${y+band/2+2}" stroke="${c}" stroke-width="4"/>`;
+    g+=`<text x="${L-10}" y="${y+5}" text-anchor="end" font-size="14" font-weight="700" fill="${c}">${esc(C.names[j]||("Group "+(j+1)))}</text>`;
+    const ya=y-band/2+5;if(Math.abs(X(m)-X(A.gm))>8)g+=`<line x1="${X(A.gm)}" x2="${X(m)}" y1="${ya}" y2="${ya}" stroke="${btw}" stroke-width="3" marker-end="url(#ah)"/>`;});
+  g=`<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${btw}"/></marker></defs>`+g;
+  g+=`<line x1="${X(A.gm)}" x2="${X(A.gm)}" y1="${top-6}" y2="${ax}" stroke="${tot}" stroke-width="2" stroke-dasharray="6 4"/><text x="${X(A.gm)}" y="${top-10}" text-anchor="middle" font-size="12" font-weight="700" fill="${tot}">grand mean ${fn(A.gm,Math.max(1,D()))}</text>`;
+  g+=`<line x1="${L}" x2="${W-R}" y1="${ax}" y2="${ax}" stroke="${mute}" stroke-width="1.5"/>`;
+  const T=niceTicks(a,b);T.out.forEach(v=>g+=`<line x1="${X(v)}" x2="${X(v)}" y1="${ax}" y2="${ax+6}" stroke="${mute}"/><text x="${X(v)}" y="${ax+22}" text-anchor="middle" font-size="12" fill="${mute}">${fn(v,T.dec)}</text>`);
+  svg.setAttribute("height",H);svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.innerHTML=g;}
+function curve(A){
+  const svg=$("curve"),W=svg.clientWidth||800,Hh=200,L=20,R=20,base=160,top=38,d1=A.d1,d2=A.d2;
+  const xmax=Math.max(5,Math.min(30,Math.max(A.crit*1.8,A.F*1.12))),X=v=>L+v/xmax*(W-L-R);
+  let pk=0;for(let v=0.02;v<=xmax;v+=xmax/200)pk=Math.max(pk,Fpdf(v,d1,d2));const Y=v=>base-(base-top)*Math.min(1,Fpdf(v,d1,d2)/pk);
+  const red=css("--red"),blue=css("--blue"),green=css("--green"),mute=css("--mute"),ink=css("--navyink");
+  const area=(a,b)=>{let s=`M${X(a)},${base}`;for(let v=a;v<=b+1e-9;v+=(b-a)/100)s+=` L${X(v).toFixed(1)},${Y(Math.max(v,0.005)).toFixed(1)}`;return s+` L${X(b)},${base} Z`;};
+  const c=Math.min(A.crit,xmax);let g=`<path d="${area(0,c)}" fill="${blue}" opacity=".13"/><path d="${area(c,xmax)}" fill="${red}" opacity=".6"/>`;
+  let pts=[];for(let v=0.005;v<=xmax+1e-9;v+=xmax/240)pts.push(`${X(v).toFixed(1)},${Y(v).toFixed(1)}`);
+  g+=`<polyline points="${pts.join(" ")}" fill="none" stroke="${ink}" stroke-width="2"/><line x1="${L}" x2="${W-R}" y1="${base}" y2="${base}" stroke="${mute}"/><line x1="${X(c)}" x2="${X(xmax)}" y1="${base}" y2="${base}" stroke="${red}" stroke-width="5"/>`;
+  const T=niceTicks(0,xmax);T.out.forEach(v=>g+=`<line x1="${X(v)}" x2="${X(v)}" y1="${base}" y2="${base+5}" stroke="${mute}"/><text x="${X(v)}" y="${base+19}" text-anchor="middle" font-size="12" fill="${mute}">${v}</text>`);
+  g+=`<line x1="${X(c)}" x2="${X(c)}" y1="${base}" y2="${base-48}" stroke="${red}" stroke-width="2"/><text x="${X(c)}" y="${base-53}" text-anchor="middle" font-size="12" fill="${red}">critical ${A.crit.toFixed(3)}</text>`;
+  const fx=Math.min(A.F,xmax*0.985);g+=`<line x1="${X(fx)}" x2="${X(fx)}" y1="${top-14}" y2="${base}" stroke="${green}" stroke-width="3"/><text x="${Math.max(L+40,Math.min(X(fx),W-R-50))}" y="${top-20}" text-anchor="middle" font-size="13" font-weight="700" fill="${green}">F = ${fn(A.F,2)}${A.F>xmax?" →":""}</text>`;
+  g+=`<text x="${W-R}" y="${base+36}" text-anchor="end" font-size="12" fill="${mute}">F</text>`;
+  svg.setAttribute("viewBox",`0 0 ${W} ${Hh}`);svg.innerHTML=g;}
+// ---------- simulation helpers
+function rnorm(){let u=0,v=0;while(u===0)u=Math.random();while(v===0)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+function sample(m,s,n){const a=new Array(n);for(let i=0;i<n;i++)a[i]=m+s*rnorm();return a;}
+const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
+const vr=(a,m)=>a.reduce((s,v)=>s+(v-m)**2,0)/(a.length-1);
+function ewtable(){let h="";for(let k=2;k<=5;k++){const c=k*(k-1)/2;h+=`<tr${k===K?' style="background:var(--hl)"':""}><td>${k}</td><td>${c}</td><td>${(100*(1-(1-ALPHA)**c)).toFixed(1)}%</td></tr>`;}$("ewtab").innerHTML=h;}
+function runFA(){const R=2000;let rt=0,ra=0;const c=K*(K-1)/2;
+  for(let r=0;r<R;r++){const sm=G.map(g=>{const a=sample(0,g[1],g[2]),m=mean(a);return {m,v:vr(a,m),n:g[2],a};});
+    let any=false;for(let i=0;i<K&&!any;i++)for(let j=i+1;j<K;j++){const A=sm[i],B=sm[j],df=A.n+B.n-2,sp2=((A.n-1)*A.v+(B.n-1)*B.v)/df,t=(A.m-B.m)/Math.sqrt(sp2*(1/A.n+1/B.n));if(p2t(t,df)<=ALPHA){any=true;break;}}
+    if(any)rt++;const An=anova(sm.map(s=>[s.m,Math.sqrt(s.v),s.n]));if(An.p<=ALPHA)ra++;}
+  faRes={t:rt/R,a:ra/R,c,R};fabars();}
+function fabars(){
+  const svg=$("fabars"),W=svg.clientWidth||800,H=250,L=210,R=70,top=24,bh=46;
+  const red=css("--red"),green=css("--green"),mute=css("--mute"),ink=css("--ink");
+  const c=K*(K-1)/2,form=1-(1-ALPHA)**c,maxv=Math.max(0.2,form*1.25,faRes?Math.max(faRes.t,faRes.a)*1.15:0),X=v=>L+v/maxv*(W-L-R);let g="";
+  const rows=[[`All ${c} pairwise t tests`,faRes?faRes.t:null],["One ANOVA (F test)",faRes?faRes.a:null]];
+  rows.forEach(([lab,v],i)=>{const y=top+i*(bh+30);g+=`<text x="${L-10}" y="${y+bh/2+5}" text-anchor="end" font-size="14" fill="${ink}">${lab}</text>`;
+    if(v!==null){const bad=v>ALPHA*1.6;g+=`<rect x="${L}" y="${y}" width="${Math.max(2,X(v)-L)}" height="${bh}" rx="4" fill="${bad?red:green}" opacity=".8"/><text x="${X(v)+8}" y="${y+bh/2+5}" font-size="15" font-weight="700" fill="${bad?red:green}">${(v*100).toFixed(1)}%</text>`;}
+    else g+=`<rect x="${L}" y="${y}" width="${W-L-R}" height="${bh}" rx="4" fill="${mute}" opacity=".08"/>`;});
+  const yb=top+2*(bh+30)-14;
+  g+=`<line x1="${X(ALPHA)}" x2="${X(ALPHA)}" y1="${top-10}" y2="${yb}" stroke="${ink}" stroke-width="2" stroke-dasharray="6 4"/><text x="${X(ALPHA)}" y="${yb+16}" text-anchor="middle" font-size="13" fill="${ink}">α = ${(ALPHA*100).toFixed(0)}%</text>`;
+  g+=`<line x1="${X(form)}" x2="${X(form)}" y1="${top-10}" y2="${yb}" stroke="${red}" stroke-width="2" stroke-dasharray="2 4"/><text x="${X(form)}" y="${yb+34}" text-anchor="middle" font-size="13" fill="${red}">formula α<tspan baseline-shift="sub" font-size="10">EW</tspan> = ${(form*100).toFixed(1)}%</text>`;
+  svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.innerHTML=g;
+  if(!faRes){$("faText").innerHTML=`Press the button to run the studies with ${K} groups (${c} pairwise tests at α<sub>CW</sub> = ${ALPHA}).`;return;}
+  $("faText").innerHTML=`With all averages truly equal, at least one of the ${c} pairwise <i>t</i> tests raised a false alarm in <span class="${faRes.t>ALPHA*1.6?"cr":"ct"}">${(faRes.t*100).toFixed(1)}%</span> of 2,000 studies: that is the experimentwise error rate α<sub>EW</sub>. The single ANOVA did so in <span class="${faRes.a>ALPHA*1.6?"cr":"ct"}">${(faRes.a*100).toFixed(1)}%</span> (target ${(ALPHA*100).toFixed(0)}%).`+(faRes.a>ALPHA*1.6?` <b>Even ANOVA misbehaves here:</b> the spreads and sizes are too different (see Levene's test on tab 1).`:"");}
+function drawN(n){let last;for(let i=0;i<n;i++){const arr=G.map(g=>sample(g[0],g[1],g[2]));const A=anovaRaw(arr);draws.push(A.F);last=A;}
+  $("lastDraw").innerHTML=`Last study: <b>F(${last.d1}, ${last.d2}) = ${fn(last.F,3)}</b>, p ${fpr(last.p)}.`;hist();}
+function hist(){
+  const svg=$("hist"),W=svg.clientWidth||800,H=260,L=20,R=20,base=210,top=18,A=LAST||anova(G),d1=A.d1,d2=A.d2;
+  const n=draws.length,q99=Fq(0.005,d1,d2),xmax=Math.max(q99,n?Math.min(60,[...draws].sort((a,b)=>a-b)[Math.floor(n*0.98)]*1.1):0,A.crit*1.6,4);
+  const X=v=>L+v/xmax*(W-L-R),nb=40,w=xmax/nb,cnt=new Array(nb).fill(0);let over=0;draws.forEach(v=>{const k=Math.floor(v/w);if(k<nb)cnt[k]++;else over++;});
+  let pk=0;for(let v=0.02;v<=xmax;v+=xmax/200)pk=Math.max(pk,Fpdf(v,d1,d2));const dens=cnt.map(c=>n?c/(n*w):0);pk=Math.max(pk,...dens);const Y=v=>base-(base-top)*Math.min(1,v/pk);
+  const green=css("--green"),red=css("--red"),mute=css("--mute"),ink=css("--navyink");let g="";
+  dens.forEach((dd,k)=>{if(dd>0){const x0=k*w;g+=`<rect x="${X(x0)+1}" y="${Y(dd)}" width="${Math.max(1,X(x0+w)-X(x0)-2)}" height="${base-Y(dd)}" fill="${x0>=A.crit?red:green}" opacity="${x0>=A.crit?.7:.55}"/>`;}});
+  let pts=[];for(let v=0.01;v<=xmax+1e-9;v+=xmax/240)pts.push(`${X(v).toFixed(1)},${Y(Fpdf(v,d1,d2)).toFixed(1)}`);
+  g+=`<polyline points="${pts.join(" ")}" fill="none" stroke="${ink}" stroke-width="2"/>`;
+  g+=`<line x1="${X(A.crit)}" x2="${X(A.crit)}" y1="${top}" y2="${base}" stroke="${red}" stroke-width="2" stroke-dasharray="5 4"/><text x="${X(A.crit)+6}" y="${top+12}" font-size="12" fill="${red}">critical ${A.crit.toFixed(3)}</text>`;
+  g+=`<line x1="${L}" x2="${W-R}" y1="${base}" y2="${base}" stroke="${mute}"/>`;
+  const T=niceTicks(0,xmax);T.out.forEach(v=>g+=`<line x1="${X(v)}" x2="${X(v)}" y1="${base}" y2="${base+6}" stroke="${mute}"/><text x="${X(v)}" y="${base+20}" text-anchor="middle" font-size="12" fill="${mute}">${v}</text>`);
+  g+=`<text x="${(L+W-R)/2}" y="${base+40}" text-anchor="middle" font-size="13" fill="${mute}">F from each study${over?` (${over} beyond the right edge)`:""}; curve: F(${d1}, ${d2}) when all means are equal</text>`;
+  svg.setAttribute("viewBox",`0 0 ${W} ${H+8}`);svg.innerHTML=g;
+  $("hN").textContent=n.toLocaleString("en-US");
+  const equal=G.every(gg=>Math.abs(gg[0]-G[0][0])<1e-9);
+  $("hRlab").textContent=equal?"Share with F ≥ critical value (false alarms)":"Share with F ≥ critical value (power)";
+  $("hR").textContent=n?(100*draws.filter(v=>v>=A.crit).length/n).toFixed(1)+"%":"–";
+  $("hM").textContent=n?fn(mean(draws),2):"–";
+  if(!n)$("lastDraw").textContent="";}
+// ---------- events
+$("preset").addEventListener("change",e=>loadPreset(e.target.value));
+document.querySelectorAll("#kseg button").forEach(b=>b.addEventListener("click",()=>setK(+b.dataset.v)));
+document.querySelectorAll("#alpha button").forEach(b=>b.addEventListener("click",()=>{ALPHA=+b.dataset.v;setPressed("alpha",b.dataset.v);reset();render();}));
+const tabs=[["tb1","v1"],["tb2","v2"],["tb3","v3"]];
+tabs.forEach(([t,v])=>$(t).addEventListener("click",()=>{tabs.forEach(([t2,v2])=>{$(t2).setAttribute("aria-selected",t2===t);$(v2).hidden=t2!==t;});render();}));
+$("d1").addEventListener("click",()=>drawN(1));$("d100").addEventListener("click",()=>drawN(100));$("d1000").addEventListener("click",()=>drawN(1000));
+$("dclr").addEventListener("click",()=>{draws=[];hist();});
+$("fa").addEventListener("click",runFA);
+let rt;const ro=new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(render,60);});ro.observe($("dots"));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>render());
+loadPreset("clear");
+}
+</script>
+</body>
+</html>

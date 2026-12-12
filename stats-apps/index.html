@@ -73,7 +73,7 @@ footer a{color:inherit}
    3. "activity" is optional: the name of a student activity page
       inside the app's folder, or leave it as "".
    4. "picture" picks the card drawing: "intervals", "regression",
-      "bell", "bars", "interaction" or "twogroups".
+      "bell", "bars", "interaction", "twogroups" or "anova".
    ================================================================ */
 const APPS = [
   {
@@ -111,6 +111,15 @@ const APPS = [
     picture: "twogroups",
     tags: ["independent t test", "equal vs unequal variances", "Levene's test"],
     text: "Set each group's average, spread and size. Compare the unequal-variance and pooled tests with Levene's test, watch the gap between sample averages wobble, and count how often each test raises a false alarm."
+  },
+  {
+    topic: "Hypothesis testing",
+    title: "The one-way ANOVA lab: signal vs noise",
+    folder: "one-way-anova",
+    activity: "activity.html",
+    picture: "anova",
+    tags: ["one-way ANOVA", "F test", "experimentwise error"],
+    text: "Set three to five groups' averages, spreads and sizes. Watch the gaps between group averages (MSTR) and the spread inside the groups (MSE) form F and the ANOVA table, see why many t tests inflate the experimentwise error rate, and build the distribution of F."
   }
 ];
 
@@ -126,6 +135,9 @@ const PICS = {
   twogroups: () => { const a=[70,82,90,96,101,106,112,120,131], b=[170,182,190,196,201,206,212,220,231]; let g="";
     a.forEach((x,i)=>{g+=`<circle cx="${x}" cy="${48+(i%3-1)*9}" r="6" fill="#0a233f"/>`;}); b.forEach((x,i)=>{g+=`<circle cx="${x}" cy="${96+(i%3-1)*9}" r="6" fill="#0098c9"/>`;});
     return g+`<line x1="101" x2="101" y1="28" y2="128" stroke="#0a233f" stroke-width="2" stroke-dasharray="5 4"/><line x1="201" x2="201" y1="76" y2="128" stroke="#0098c9" stroke-width="2" stroke-dasharray="5 4"/><line x1="101" x2="201" y1="126" y2="126" stroke="#e87722" stroke-width="4"/>`; },
+  anova: () => { const rows=[[60,"#00897B",[34,48,57,66,79]],[100,"#8D5524",[120,134,146,155,170]],[140,"#C98F00",[72,88,97,110,121]]]; let g="";
+    rows.forEach(([y,c,xs])=>{xs.forEach(x=>{g+=`<circle cx="${x+40}" cy="${y-12}" r="6" fill="${c}"/>`;}); const m=xs.reduce((a,b)=>a+b,0)/xs.length+40; g+=`<line x1="${m}" x2="${m}" y1="${y-26}" y2="${y+2}" stroke="${c}" stroke-width="4"/><line x1="160" x2="${m}" y1="${y-24}" y2="${y-24}" stroke="#0098c9" stroke-width="3"/>`;});
+    return g+`<line x1="160" x2="160" y1="10" y2="138" stroke="currentColor" stroke-width="2" stroke-dasharray="5 4"/>`; },
   bell: () => { let d="M20 130"; for(let x=-3;x<=3.001;x+=0.1){d+=` L${160+x*45} ${130-100*Math.exp(-x*x/2)}`;} return `<path d="${d} L295 130 Z" fill="#0098c9" opacity=".25"/><path d="${d.replace('M20 130 L','M')}" fill="none" stroke="currentColor" stroke-width="2.5"/>`; },
   bars: () => { const h=[30,60,95,110,80,45,20]; return h.map((v,i)=>`<rect x="${45+i*34}" y="${130-v}" width="28" height="${v}" fill="#0098c9" opacity="${.55+i*.05}"/>`).join(""); }
 };
