@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Interactive Statistics Apps</title>
-<meta name="description" content="Free, open interactive apps for teaching introductory statistics: confidence intervals, regression sums of squares and more. Each app runs in the browser with no sign-in, and some come with a student activity.">
+<title>Interactive statistics apps</title>
+<meta name="claude:search" content="A home page of free interactive statistics teaching apps for an introductory business statistics course. Cards link to apps on confidence intervals, sums of squares in regression, interaction terms and an independent t test lab. Each card has a small drawing, topic tags and a short description.">
+<meta name="description" content="Free, open interactive apps for teaching introductory business statistics: confidence intervals, regression sums of squares and more. Each app runs in the browser with no sign-in, and some come with a student activity.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -72,7 +73,7 @@ footer a{color:inherit}
    3. "activity" is optional: the name of a student activity page
       inside the app's folder, or leave it as "".
    4. "picture" picks the card drawing: "intervals", "regression",
-      "bell" or "bars".
+      "bell", "bars", "interaction" or "twogroups".
    ================================================================ */
 const APPS = [
   {
@@ -92,6 +93,24 @@ const APPS = [
     picture: "regression",
     tags: ["simple linear regression", "sums of squares", "r²"],
     text: "Move the points and watch total variation split into what the line explains (SSR) and what it misses (SSE)."
+  },
+  {
+    topic: "Regression",
+    title: "TikTok or Instagram? Interaction terms",
+    folder: "interaction-terms",
+    activity: "",
+    picture: "interaction",
+    tags: ["regression", "dummy variables", "interaction terms"],
+    text: "Fit ad-spend data with and without an interaction term and watch the platform lines go from parallel to crossing, with the full regression output."
+  },
+  {
+    topic: "Hypothesis testing",
+    title: "The independent t test lab: two groups, two spreads",
+    folder: "independent-t-test",
+    activity: "activity.html",
+    picture: "twogroups",
+    tags: ["independent t test", "equal vs unequal variances", "Levene's test"],
+    text: "Set each group's average, spread and size. Compare the unequal-variance and pooled tests with Levene's test, watch the gap between sample averages wobble, and count how often each test raises a false alarm."
   }
 ];
 
@@ -103,6 +122,10 @@ const PICS = {
   regression: () => { const pts=[[60,110],[95,92],[130,96],[170,70],[205,62],[240,48],[270,40]]; let g=`<line x1="40" x2="290" y1="${84}" y2="${84}" stroke="#6b7280" stroke-width="2" stroke-dasharray="6 5"/><line x1="40" x2="290" y1="122" y2="30" stroke="#b1252c" stroke-width="3"/>`;
     pts.forEach(([x,y])=>{const yh=122-(x-40)*92/250; g+=`<line x1="${x+4}" x2="${x+4}" y1="${y}" y2="${yh}" stroke="#e87722" stroke-width="4"/><line x1="${x-4}" x2="${x-4}" y1="${yh}" y2="84" stroke="#0a843d" stroke-width="4"/><circle cx="${x}" cy="${y}" r="6" fill="#0098c9" stroke="#fff" stroke-width="2"/>`;});
     return g; },
+  interaction: () => `<line x1="40" x2="290" y1="80" y2="45" stroke="#0098C9" stroke-width="4" stroke-dasharray="12 7"/><line x1="40" x2="290" y1="118" y2="18" stroke="#7D3C98" stroke-width="4"/><circle cx="125" cy="68" r="9" fill="none" stroke="#CC0000" stroke-width="3"/>`,
+  twogroups: () => { const a=[70,82,90,96,101,106,112,120,131], b=[170,182,190,196,201,206,212,220,231]; let g="";
+    a.forEach((x,i)=>{g+=`<circle cx="${x}" cy="${48+(i%3-1)*9}" r="6" fill="#0a233f"/>`;}); b.forEach((x,i)=>{g+=`<circle cx="${x}" cy="${96+(i%3-1)*9}" r="6" fill="#0098c9"/>`;});
+    return g+`<line x1="101" x2="101" y1="28" y2="128" stroke="#0a233f" stroke-width="2" stroke-dasharray="5 4"/><line x1="201" x2="201" y1="76" y2="128" stroke="#0098c9" stroke-width="2" stroke-dasharray="5 4"/><line x1="101" x2="201" y1="126" y2="126" stroke="#e87722" stroke-width="4"/>`; },
   bell: () => { let d="M20 130"; for(let x=-3;x<=3.001;x+=0.1){d+=` L${160+x*45} ${130-100*Math.exp(-x*x/2)}`;} return `<path d="${d} L295 130 Z" fill="#0098c9" opacity=".25"/><path d="${d.replace('M20 130 L','M')}" fill="none" stroke="currentColor" stroke-width="2.5"/>`; },
   bars: () => { const h=[30,60,95,110,80,45,20]; return h.map((v,i)=>`<rect x="${45+i*34}" y="${130-v}" width="28" height="${v}" fill="#0098c9" opacity="${.55+i*.05}"/>`).join(""); }
 };
