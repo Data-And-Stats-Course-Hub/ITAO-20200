@@ -12,8 +12,10 @@ The same apps are also available on Josephine Sarpong Akosa's personal website: 
 |---|---|---|---|
 | Invoice audit: confidence intervals | Estimation | [Open the app](https://data-and-stats-course-hub.github.io/ITAO-20200/stats-apps/confidence-intervals/index.html) | [Activity](https://data-and-stats-course-hub.github.io/ITAO-20200/stats-apps/confidence-intervals/activity.html) |
 | Where does the variation go? SST = SSR + SSE | Regression | [Open the app](https://data-and-stats-course-hub.github.io/ITAO-20200/stats-apps/regression-sums-of-squares/index.html) | — |
+| TikTok or Instagram? Interaction terms | Regression | [Open the app](https://data-and-stats-course-hub.github.io/ITAO-20200/stats-apps/interaction-terms/index.html) | — |
+| The independent t test lab: two groups, two spreads | Hypothesis testing | [Open the app](https://data-and-stats-course-hub.github.io/ITAO-20200/stats-apps/independent-t-test/index.html) | [Activity](https://data-and-stats-course-hub.github.io/ITAO-20200/stats-apps/independent-t-test/activity.html) |
 
-**Instructors:** answer keys are not linked from the apps or the student activities, so students won't stumble on them. The confidence-interval answer key is at [https://data-and-stats-course-hub.github.io/ITAO-20200/stats-apps/confidence-intervals/answer-key.html](https://data-and-stats-course-hub.github.io/ITAO-20200/stats-apps/confidence-intervals/answer-key.html).
+**Instructors:** answer keys are not linked from the apps or the student activities, so students won't stumble on them. The confidence-interval answer key is at [https://data-and-stats-course-hub.github.io/ITAO-20200/stats-apps/confidence-intervals/answer-key.html](https://data-and-stats-course-hub.github.io/ITAO-20200/stats-apps/confidence-intervals/answer-key.html). The independent t test lab's answer key is at [https://data-and-stats-course-hub.github.io/ITAO-20200/stats-apps/independent-t-test/answer-key.html](https://data-and-stats-course-hub.github.io/ITAO-20200/stats-apps/independent-t-test/answer-key.html).
 
 ### What each app does
 
@@ -24,6 +26,8 @@ The same apps are also available on Josephine Sarpong Akosa's personal website: 
 - **Show the $750 claim** draws the rep's claim, which sets up hypothesis testing.
 
 **Where does the variation go? SST = SSR + SSE.** Students move the points of a small regression example (managers' stress vs. employees supervised) and watch the total variation (SST) split into what the line explains (SSR) and what it misses (SSE), with r and r². The page explains every quantity, includes a worked table, guided "Try this" tasks and "Check yourself" questions, so it can be used without lecture slides.
+
+**TikTok or Instagram? Interaction terms.** Threadline, a student-run apparel brand, ran 32 weekly ad campaigns (16 on Instagram, 16 on TikTok). Students fit sales on ad spend and platform without and with an interaction term, and see the lines go from parallel to crossing at about $2K a week. The app shows the fitted equation, the full regression output (coefficients, standard errors, t, p-values, R²), predicted sales on each platform at any budget, and explanation sections with "Try this" tasks and "Check yourself" questions. The simulated data download as `threadline_ads.csv`.
 
 All data are simulated or small teaching examples.
 
@@ -38,8 +42,11 @@ stats-apps/
 │   ├── index.html                  ← the app
 │   ├── activity.html               ← student activity (printable)
 │   └── answer-key.html             ← instructors
-└── regression-sums-of-squares/
-    └── index.html                  ← the app
+├── regression-sums-of-squares/
+│   └── index.html                  ← the app
+└── interaction-terms/
+    ├── index.html                  ← the app
+    └── threadline_ads.csv          ← the data
 ```
 
 Each app lives in its own folder, and the app itself is always that folder's `index.html`. Folder names use lowercase letters and hyphens only (no spaces), because they become part of the web address.
