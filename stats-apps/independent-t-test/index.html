@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The independent t test lab: two groups, two spreads</title>
+<meta name="claude:search" content="An interactive lab for the independent two-sample t test. Students set each group's mean, standard deviation and size, see the data as dot plots, and compare the unequal-variance (Welch) and equal-variance (pooled) tests side by side with Levene's test. Further tabs simulate how the gap between sample means varies and how often each test raises a false alarm when the groups are really equal.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm classroom instrument, matched to the course slides (ITAO 20200 Lesson 10B)
+   IDEA: t = gap / standard error; spread and group size set the standard error; when spreads differ,
+         the pooled test can mislead and the unequal-variance (Welch) test stays honest
+   COLOUR: cream page, white cards; group 1 navy, group 2 cyan, the gap orange, spread / standard error gray,
+           t and p green, reject red, fail to reject blue (course colour code). Follows light/dark mode. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#F7F5F0,#0e1622);--card:light-dark(#ffffff,#152131);--ink:light-dark(#212121,#e8edf3);--mute:light-dark(#6e7681,#9aa6b4);--line:light-dark(#d6dce4,#2a3a4e);
+  --navy:#0a233f;--navyink:light-dark(#0a233f,#cfe0f2);--gold:#b09043;
+  --g1:light-dark(#0a233f,#9cc3ee);--g2:light-dark(#0098C9,#33b6e0);--gap:#E87722;--sp:light-dark(#6B7280,#9aa6b4);
+  --green:light-dark(#0a843d,#3fbf74);--red:light-dark(#b1252c,#ff7b7b);--blue:light-dark(#005ab4,#7fb2ff);--hl:light-dark(#fff4e8,#2e2418)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Roboto,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{max-width:1240px;margin:0 auto;padding-bottom:0!important}
+header h1{margin:0;font-size:clamp(26px,3.4vw,40px);line-height:1.08;font-weight:700;color:var(--navyink);text-wrap:balance}
+header p{margin:8px 0 0;max-width:82ch;color:var(--mute)}
+header .links{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:12px}
+header .links a{color:var(--navyink);font-weight:600;text-underline-offset:3px}
+header .tag{display:inline-block;margin-bottom:8px;color:var(--gold);font-weight:600;font-size:14px}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--g2);outline-offset:2px}
+.howto{max-width:1240px;margin:18px auto 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:980px){.howto{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.howto{grid-template-columns:minmax(0,1fr)}}
+.howto div{background:var(--card);border-radius:12px;padding:12px 14px;box-shadow:0 3px 12px rgba(12,35,64,.08);font-size:15px}
+.howto b{color:var(--navyink)}
+footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px;max-width:1240px;margin:0 auto}
+.wrap{display:grid;grid-template-columns:minmax(270px,330px) minmax(0,1fr);gap:clamp(18px,3vw,32px);align-items:start;max-width:1240px;margin:0 auto}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border-radius:16px;padding:18px;box-shadow:0 6px 22px rgba(12,35,64,.10)}
+.panel h2{margin:0 0 10px;font-size:18px;color:var(--navyink)}
+.panel h3{margin:16px 0 6px;font-size:15px;border-top:1px solid var(--line);padding-top:14px}
+select{width:100%;min-height:44px;font:500 16px Roboto,sans-serif;border-radius:8px;border:1px solid var(--navyink);background:var(--card);color:var(--ink);padding:6px 10px}
+.field{margin:8px 0}
+.field label{display:flex;justify-content:space-between;gap:8px;font-weight:500;font-size:15px}
+.field output{font-family:"Roboto Mono",monospace;white-space:nowrap}
+input[type=range]{width:100%;height:28px}
+.g1 input[type=range]{accent-color:var(--g1)}.g2 input[type=range]{accent-color:var(--g2)}
+.hint{font-size:13px;color:var(--mute);margin:4px 0 0}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.seg button{min-height:44px;border-radius:8px;border:1px solid var(--navyink);background:var(--card);color:var(--navyink);font:600 14px Roboto,sans-serif;cursor:pointer;padding:4px}
+.seg button[aria-pressed=true]{background:light-dark(var(--navy),#3d5a80);color:#fff;border-color:light-dark(var(--navy),#3d5a80)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.tabs button{min-height:44px;border-radius:999px;border:1px solid var(--navyink);background:var(--card);color:var(--navyink);font:600 15px Roboto,sans-serif;padding:6px 16px;cursor:pointer}
+.tabs button[aria-selected=true]{background:light-dark(var(--navy),#3d5a80);color:#fff;border-color:light-dark(var(--navy),#3d5a80)}
+.view[hidden]{display:none}
+.boxc{background:var(--card);border-radius:12px;box-shadow:0 6px 22px rgba(12,35,64,.10);padding:10px 12px;margin-bottom:14px}
+.boxc .k{color:var(--mute);font-size:13px;display:block;margin-bottom:4px}
+svg.plot{width:100%;display:block}
+.status{font-size:16px;max-width:82ch;margin:4px 0 14px}
+.c1{color:var(--g1);font-weight:700}.c2{color:var(--g2);font-weight:700}.cg{color:var(--gap);font-weight:700}.cs{color:var(--sp);font-weight:700}.ct{color:var(--green);font-weight:700}.cr{color:var(--red);font-weight:700}.cb{color:var(--blue);font-weight:700}
+.tbl{overflow-x:auto}
+table.r{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:15px}
+table.r th,table.r td{padding:7px 10px;text-align:left;vertical-align:top}
+table.r.num td:not(:first-child),table.r.num th:not(:first-child){text-align:right;white-space:nowrap}
+table.r thead th{border-top:2px solid var(--navyink);border-bottom:1px solid var(--navyink);color:var(--navyink)}
+table.r tbody tr:last-child td{border-bottom:2px solid var(--navyink)}
+table.r tr.hl td{background:var(--hl)}
+.lev{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;font-size:15px}
+.lev b{font-size:17px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+.btns button{min-height:44px;border-radius:8px;border:1px solid var(--navyink);background:var(--card);color:var(--navyink);font:600 15px Roboto,sans-serif;padding:6px 14px;cursor:pointer}
+.btns button.main{background:light-dark(var(--navy),#3d5a80);color:#fff;border-color:light-dark(var(--navy),#3d5a80)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:8px}
+@media(max-width:600px){.stats{grid-template-columns:minmax(0,1fr)}}
+.stat{border-left:5px solid var(--sp);padding:4px 10px}
+.stat span{display:block;font-size:13px;color:var(--mute)}.stat b{font-size:20px;font-variant-numeric:tabular-nums}
+.note{font-size:13px;color:var(--mute);margin-top:8px}
+.jump{max-width:1240px;margin:0 auto 14px;display:flex;flex-wrap:wrap;gap:8px 18px;font-size:15px}
+.jump a{color:var(--navyink);font-weight:500;text-underline-offset:3px}
+.learn{max-width:1240px;margin:0 auto;display:grid;gap:18px}
+.learn section{background:var(--card);border-radius:16px;padding:clamp(16px,2.4vw,26px);box-shadow:0 6px 22px rgba(12,35,64,.08);scroll-margin-top:12px}
+.learn h2{margin:0 0 10px;font-size:clamp(20px,2.2vw,26px);color:var(--navyink)}
+.learn p{max-width:82ch;margin:8px 0}
+.learn ol,.learn ul{max-width:82ch;padding-left:1.3em}
+.learn li{margin:6px 0}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.formula{font-size:clamp(16px,1.9vw,19px);margin:10px 0;padding:10px 14px;background:light-dark(#fffbe6,#1f2a1c);border-left:4px solid var(--gold);border-radius:6px;overflow-x:auto}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px}
+.frac>span:first-child{border-bottom:1.5px solid currentColor;padding:0 4px}
+.frac>span:last-child{padding:0 4px}
+details{border-top:1px solid var(--line);padding:10px 0}
+details:last-of-type{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;font-weight:500;min-height:28px}
+details p{margin:8px 0 0 1.2em}
+.see{color:var(--green);font-weight:500}
+.take{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media(max-width:900px){.take{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.take{grid-template-columns:minmax(0,1fr)}}
+.take div{border-top:4px solid var(--gap);padding-top:10px}
+.take div:nth-child(2){border-color:var(--sp)}.take div:nth-child(3){border-color:var(--red)}.take div:nth-child(4){border-color:var(--green)}
+dl.gl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;max-width:82ch}
+dl.gl dt{font-weight:700}dl.gl dd{margin:0}
+pre{background:light-dark(#f4f6f9,#0f1a28);border-radius:8px;padding:10px 12px;overflow-x:auto;font:13px/1.5 "Roboto Mono",monospace}
+</style>
+</head>
+<body>
+<header class="band">
+  <span class="tag">Hypothesis testing · Independent <i>t</i> test</span>
+  <h1>The independent <i>t</i> test lab: two groups, two spreads</h1>
+  <p>Two separate groups, one question: is the difference between their averages real, or just random variation? Set each group's average, spread and size. See how the spread inside the groups drives the standard error and the <i>t</i> test, why there are two versions of the test (equal or unequal variances), and what goes wrong when the spreads differ but we pretend they don't.</p>
+  <nav class="links"><a href="../index.html">All apps</a><a href="activity.html">Student activity</a><a href="#learn">How it works</a><a href="#try">Try this</a><a href="#check">Check yourself</a></nav>
+</header>
+<div class="band" style="padding-top:0;padding-bottom:0">
+  <div class="howto">
+    <div><b>1. Pick a starting point.</b> A general scenario, or a business example. Each group gets its own average, SD and size.</div>
+    <div><b>2. Read the test.</b> The table runs the unequal-variance test (by hand and as R does it) beside the equal-variance (pooled) test, and Levene's test says which to trust.</div>
+    <div><b>3. Watch the gap wobble.</b> The second tab draws many samples and shows how much the gap between averages varies: that is the standard error.</div>
+    <div><b>4. Count false alarms.</b> The third tab makes the groups truly equal and runs 2,000 studies. Which test cries wolf too often?</div>
+  </div>
+</div>
+
+<main class="band">
+<div class="wrap">
+  <aside class="panel" aria-label="Settings">
+    <h2>Settings</h2>
+    <label for="preset" style="font-weight:500;font-size:15px">Start from</label>
+    <select id="preset">
+      <optgroup label="General scenarios">
+        <option value="same">Same spread, same size</option>
+        <option value="wide">Same as above, but twice the spread</option>
+        <option value="diffsd">Different spreads, same size</option>
+        <option value="smallnoisy">Small group is the noisy one</option>
+        <option value="bignoisy">Big group is the noisy one</option>
+        <option value="null">No real difference (for false alarms)</option>
+      </optgroup>
+      <optgroup label="Business examples">
+        <option value="macys">Store card vs major card (marketing)</option>
+        <option value="anchor">Salary anchor (HR)</option>
+        <option value="calder">Invoice processing (accounting)</option>
+        <option value="bank">Bank salaries by gender (R lesson)</option>
+      </optgroup>
+    </select>
+    <p class="hint" id="presetNote"></p>
+
+    <h3 class="c1" id="h1">Group 1</h3>
+    <div class="g1">
+      <div class="field"><label for="m1"><span>Average (<i>x̄</i><sub>1</sub>)</span><output id="m1o"></output></label><input id="m1" type="range"></div>
+      <div class="field"><label for="s1"><span>Spread, SD (<i>s</i><sub>1</sub>)</span><output id="s1o"></output></label><input id="s1" type="range"></div>
+      <div class="field"><label for="n1"><span>Size (<i>n</i><sub>1</sub>)</span><output id="n1o"></output></label><input id="n1" type="range"></div>
+    </div>
+    <h3 class="c2" id="h2">Group 2</h3>
+    <div class="g2">
+      <div class="field"><label for="m2"><span>Average (<i>x̄</i><sub>2</sub>)</span><output id="m2o"></output></label><input id="m2" type="range"></div>
+      <div class="field"><label for="s2"><span>Spread, SD (<i>s</i><sub>2</sub>)</span><output id="s2o"></output></label><input id="s2" type="range"></div>
+      <div class="field"><label for="n2"><span>Size (<i>n</i><sub>2</sub>)</span><output id="n2o"></output></label><input id="n2" type="range"></div>
+    </div>
+    <h3>Alternative hypothesis</h3>
+    <div class="seg" id="tail" role="group" aria-label="Alternative hypothesis">
+      <button data-v="two" aria-pressed="true">μ₁ ≠ μ₂</button>
+      <button data-v="upper" aria-pressed="false">μ₁ &gt; μ₂</button>
+      <button data-v="lower" aria-pressed="false">μ₁ &lt; μ₂</button>
+    </div>
+    <h3>Significance level α</h3>
+    <div class="seg" id="alpha" role="group" aria-label="Significance level">
+      <button data-v="0.10" aria-pressed="false">0.10</button>
+      <button data-v="0.05" aria-pressed="true">0.05</button>
+      <button data-v="0.01" aria-pressed="false">0.01</button>
+    </div>
+  </aside>
+
+  <section aria-label="Results">
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tb1" aria-selected="true" aria-controls="v1">1. Data and the test</button>
+      <button role="tab" id="tb2" aria-selected="false" aria-controls="v2">2. How much does the gap wobble?</button>
+      <button role="tab" id="tb3" aria-selected="false" aria-controls="v3">3. False alarms</button>
+    </div>
+
+    <div class="view" id="v1" role="tabpanel" aria-labelledby="tb1">
+      <div class="boxc"><span class="k" id="dotsCap"></span><svg class="plot" id="dots" height="230" role="img" aria-label="Dot plot of the two groups"></svg></div>
+      <div class="status" id="status" aria-live="polite"></div>
+      <div class="boxc">
+        <span class="k">Levene's test: are the two variances equal? (<i>H</i><sub>0</sub>: σ₁² = σ₂²)</span>
+        <div class="lev" id="lev"></div>
+      </div>
+      <div class="boxc tbl">
+        <span class="k">The same data, three ways</span>
+        <table class="r num">
+          <thead><tr><th></th><th>Unequal variances, by hand</th><th>Unequal variances, in R (Welch)</th><th>Equal variances (pooled)</th></tr></thead>
+          <tbody id="cmp"></tbody>
+        </table>
+      </div>
+      <div class="boxc"><span class="k" id="curveCap"></span><svg class="plot" id="curve" height="190" role="img" aria-label="t curve with rejection region and the observed t"></svg></div>
+    </div>
+
+    <div class="view" id="v2" role="tabpanel" aria-labelledby="tb2" hidden>
+      <div class="boxc">
+        <span class="k">Treat the settings as the two populations. Each draw takes a new random sample from each group and records the gap between the sample averages.</span>
+        <div class="btns"><button class="main" id="d1">Draw 1 sample</button><button id="d100">Draw 100</button><button id="d1000">Draw 1,000</button><button id="dclr">Clear</button></div>
+        <svg class="plot" id="hist" height="250" role="img" aria-label="Histogram of the gaps between sample averages"></svg>
+        <div class="stats">
+          <div class="stat" style="border-color:var(--gap)"><span>Samples drawn</span><b id="hN">0</b></div>
+          <div class="stat"><span>SD of the gaps you drew</span><b id="hSD">–</b></div>
+          <div class="stat"><span>Standard error from the formula</span><b id="hSE">–</b></div>
+        </div>
+        <p class="note" id="lastDraw"></p>
+        <p class="note">Changing a setting clears the draws, so the histogram never mixes settings.</p>
+      </div>
+    </div>
+
+    <div class="view" id="v3" role="tabpanel" aria-labelledby="tb3" hidden>
+      <div class="boxc">
+        <span class="k">Make the two population averages <b>equal</b> (keep your spreads, sizes and α), run 2,000 studies, and count how often each test wrongly says "the groups differ". A good test does this about α of the time.</span>
+        <div class="btns"><button class="main" id="fa">Run 2,000 studies</button></div>
+        <svg class="plot" id="fabars" height="230" role="img" aria-label="False alarm rates of the two tests"></svg>
+        <div class="status" id="faText" aria-live="polite"></div>
+        <p class="note">Each study draws new normal samples with the spreads and sizes in the settings and both averages equal. Welch uses R's (unrounded) df. Changing a setting clears the result.</p>
+      </div>
+    </div>
+    <p class="note" id="dataNote"></p>
+  </section>
+</div>
+</main>
+
+<div class="band" style="padding-top:0">
+<nav class="jump" aria-label="Jump to"><span style="color:var(--mute)">Jump to:</span><a href="#learn">The question</a><a href="#formula">The two versions</a><a href="#spread">How spread matters</a><a href="#which">Equal or unequal?</a><a href="#levene">Levene's test</a><a href="#r">In R</a><a href="#mistakes">Misreadings</a><a href="#try">Try this</a><a href="#check">Check yourself</a><a href="#glossary">Symbols</a><a href="#takeaways">Takeaways</a></nav>
+<div class="learn">
+  <section id="learn">
+    <h2>The question: is the gap bigger than random variation?</h2>
+    <p>An <b>independent <i>t</i> test</b> compares the averages of <b>two separate groups</b>: different customers, different employees, different invoices. Nothing links a value in one group to a value in the other. (If the same people are measured twice, use the paired <i>t</i> test instead.)</p>
+    <p>Two samples almost never have the same average, even when the populations do. So we ask how big the gap is <b>compared with how much a gap would wobble by chance</b>. That wobble is the <b>standard error</b>, and it comes from the spread inside each group and the group sizes.</p>
+    <div class="formula"><i>H</i><sub>0</sub>: μ<sub>1</sub> − μ<sub>2</sub> = 0 &nbsp; (no difference) &nbsp;&nbsp; vs &nbsp;&nbsp; <i>H<sub>a</sub></i>: μ<sub>1</sub> − μ<sub>2</sub> ≠ 0, &gt; 0 or &lt; 0</div>
+  </section>
+  <section id="formula">
+    <h2>The two versions of the test</h2>
+    <div class="two">
+      <div>
+        <p><b>Unequal variances</b> (the book's version; Welch's test in R). Each group keeps its own spread.</p>
+        <div class="formula"><i>t</i> = <span class="frac"><span>(<i>x̄</i><sub>1</sub> − <i>x̄</i><sub>2</sub>) − <i>D</i><sub>0</sub></span><span>√( <i>s</i><sub>1</sub>²/<i>n</i><sub>1</sub> + <i>s</i><sub>2</sub>²/<i>n</i><sub>2</sub> )</span></span></div>
+        <p>df comes from a longer formula that weighs both groups' pieces <i>s</i>²/<i>n</i>. By hand, <b>round it down</b>; R uses it unrounded.</p>
+      </div>
+      <div>
+        <p><b>Equal variances</b> (pooled). The two spreads are blended into one, <i>s<sub>p</sub></i>, weighted by group size.</p>
+        <div class="formula"><i>t</i> = <span class="frac"><span>(<i>x̄</i><sub>1</sub> − <i>x̄</i><sub>2</sub>) − <i>D</i><sub>0</sub></span><span><i>s<sub>p</sub></i> √( 1/<i>n</i><sub>1</sub> + 1/<i>n</i><sub>2</sub> )</span></span></div>
+        <p><i>s<sub>p</sub></i>² = [(<i>n</i><sub>1</sub> − 1)<i>s</i><sub>1</sub>² + (<i>n</i><sub>2</sub> − 1)<i>s</i><sub>2</sub>²] ÷ (<i>n</i><sub>1</sub> + <i>n</i><sub>2</sub> − 2), and df = <i>n</i><sub>1</sub> + <i>n</i><sub>2</sub> − 2.</p>
+      </div>
+    </div>
+    <p>Only the bottom (the standard error) and the df differ. The gap on top is the same.</p>
+  </section>
+  <section id="spread">
+    <h2>How spread and size change the test</h2>
+    <ul>
+      <li><b>More spread</b> inside a group makes its piece <i>s</i>²/<i>n</i> bigger, so the standard error grows and <i>t</i> shrinks. The same gap becomes less convincing (compare the first two scenarios).</li>
+      <li><b>Bigger groups</b> make each piece smaller: the averages wobble less, so a real gap is easier to detect.</li>
+      <li>Each group's <b>own</b> spread and size matter. A small, noisy group adds a lot of uncertainty; a big, tight group adds little.</li>
+    </ul>
+  </section>
+  <section id="which">
+    <h2>Equal or unequal: when does it matter?</h2>
+    <p>If the two spreads are similar, or the groups are the same size, the two versions give nearly the same <i>t</i> (only the df changes). The trouble comes when the spreads differ <b>and</b> the sizes differ:</p>
+    <ul>
+      <li><b>Small group is the noisy one:</b> pooling lets the big, tight group "vote" the spread down. The pooled standard error is too small, its <i>t</i> too big, and it finds differences that aren't there (too many false alarms, tab 3).</li>
+      <li><b>Big group is the noisy one:</b> pooling overstates the spread. The pooled test becomes too cautious and misses real differences.</li>
+    </ul>
+    <p>The unequal-variance test works in both cases, and when the spreads really are equal it loses very little. That is why the book uses it by hand, and why R's <code>t.test()</code> uses it unless you say <code>var.equal = TRUE</code>.</p>
+  </section>
+  <section id="levene">
+    <h2>Levene's test: checking the spreads</h2>
+    <p>Levene's test asks whether the two population variances are equal. It measures how far each value is from its group's average and compares those distances across the groups with an <i>F</i> test.</p>
+    <ul>
+      <li><i>p</i> ≤ 0.05: the spreads differ. Use the unequal-variance test (<code>var.equal = FALSE</code>).</li>
+      <li><i>p</i> &gt; 0.05: no evidence the spreads differ. Either version is fine; the pooled one (<code>var.equal = TRUE</code>) is a little more powerful.</li>
+    </ul>
+    <p>Levene's test only picks the version. It says nothing about whether the <b>averages</b> differ.</p>
+  </section>
+  <section id="r">
+    <h2>The same steps in R</h2>
+    <pre>library(car)
+leveneTest(y = data$Outcome, group = data$Group, center = mean)
+t.test(data$Outcome ~ data$Group, alternative = "two.sided",
+       mu = 0, conf.level = 0.95, var.equal = FALSE)</pre>
+    <p>R's Welch output reports <code>t</code>, an unrounded <code>df</code> (for example 28.412), the <code>p-value</code> and the confidence interval. The middle column of the table above matches it.</p>
+  </section>
+  <section id="mistakes">
+    <h2>Common misreadings</h2>
+    <ul>
+      <li><b>"The gap is big, so it's significant."</b> Only compared with the standard error: the same gap can be convincing or not.</li>
+      <li><b>"Levene's p is small, so the averages differ."</b> No: Levene's test is about the spreads.</li>
+      <li><b>"p &gt; 0.05, so the groups are equal."</b> Failing to reject only means not enough evidence.</li>
+      <li><b>Rounding the df up, or typing the unrounded df by hand.</b> By hand, round down (28.41 → 28).</li>
+      <li><b>Using this test on paired data.</b> Same people measured twice: use the paired <i>t</i> test on the differences.</li>
+    </ul>
+  </section>
+  <section id="try">
+    <h2>Try this</h2>
+    <details><summary>1. Pick "Same spread, same size", then "Same as above, but twice the spread". What happens to the standard error, <i>t</i> and the <i>p</i>-value?</summary><p class="see">The gap stays 7 points, but the standard error doubles (3.16 to 6.32), <i>t</i> halves (2.21 to 1.11) and <i>p</i> rises from 0.033 to 0.275: significant becomes not significant.</p></details>
+    <details><summary>2. In "Same spread, same size", compare the three columns of the table.</summary><p class="see">All three give the same <i>t</i> = 2.21 and df = 38: with equal spreads and equal sizes, the two versions agree.</p></details>
+    <details><summary>3. Pick "Small group is the noisy one". Which test says the groups differ?</summary><p class="see">The pooled test: <i>t</i>(46) = 2.28, <i>p</i> = 0.027. The unequal-variance test does not: <i>t</i>(7) = 1.12, <i>p</i> = 0.30. Levene's test says the spreads differ, so trust the unequal-variance result.</p></details>
+    <details><summary>4. Stay on "Small group is the noisy one", open tab 3 and run 2,000 studies.</summary><p class="see">With the averages truly equal, the pooled test rejects about a third of the time (instead of 5%); the unequal-variance test stays near 5%.</p></details>
+    <details><summary>5. Now pick "Big group is the noisy one" and run tab 3 again.</summary><p class="see">The pooled test almost never rejects (far below 5%): it is too cautious, so it would also miss real differences. On tab 1 it fails to reject (<i>p</i> = 0.27) while the unequal-variance test finds the gap (<i>p</i> = 0.033).</p></details>
+    <details><summary>6. Open tab 2 and draw 1,000 samples. Compare the SD of the gaps with the formula's standard error.</summary><p class="see">They come out almost the same: the standard error really is the typical size of the wobble in the gap between two sample averages.</p></details>
+  </section>
+  <section id="check">
+    <h2>Check yourself</h2>
+    <p>Try each one before opening the answer.</p>
+    <details><summary>1. Group 1 has <i>s</i> = 10, <i>n</i> = 16; group 2 has <i>s</i> = 8, <i>n</i> = 20. Find the standard error of the gap.</summary><p>√(10²/16 + 8²/20) = √(6.25 + 3.20) = √9.45 = 3.074.</p></details>
+    <details><summary>2. Levene's <i>p</i> = 0.40. Which version of the test do you use, and what does Levene's <i>p</i> tell you about the averages?</summary><p>No evidence the spreads differ, so either version is fine (pooled is allowed). It tells you nothing about the averages.</p></details>
+    <details><summary>3. Business: an analyst compares 8 noisy test stores (SD $20K) with 40 steady control stores (SD $5K) and reports the pooled test, <i>p</i> = 0.03. What would you ask?</summary><p>Ask for the unequal-variance test. The small group is the noisy one, so the pooled standard error is too small and the <i>p</i>-value too optimistic.</p></details>
+    <details><summary>4. Why does a bigger group size make a real difference easier to detect?</summary><p>Each piece <i>s</i>²/<i>n</i> shrinks as <i>n</i> grows, so the standard error falls and the same gap gives a larger <i>t</i>.</p></details>
+  </section>
+  <section id="glossary">
+    <h2>Symbols</h2>
+    <dl class="gl">
+      <dt><i>x̄</i><sub>1</sub>, <i>x̄</i><sub>2</sub></dt><dd>sample averages of group 1 and group 2</dd>
+      <dt><i>s</i><sub>1</sub>, <i>s</i><sub>2</sub></dt><dd>sample standard deviations (spread inside each group)</dd>
+      <dt><i>n</i><sub>1</sub>, <i>n</i><sub>2</sub></dt><dd>group sizes</dd>
+      <dt>μ<sub>1</sub>, μ<sub>2</sub>; σ<sub>1</sub>, σ<sub>2</sub></dt><dd>population averages and standard deviations</dd>
+      <dt><i>D</i><sub>0</sub></dt><dd>the gap under <i>H</i><sub>0</sub>, usually 0</dd>
+      <dt><i>s<sub>p</sub></i></dt><dd>pooled standard deviation (equal-variance version only)</dd>
+      <dt>SE</dt><dd>standard error of the gap</dd>
+      <dt><i>t</i>(df)</dt><dd>test statistic and degrees of freedom; write results as <i>t</i>(df) = <i>t</i>, <i>p</i> = value</dd>
+    </dl>
+  </section>
+  <section id="takeaways">
+    <h2>Takeaways</h2>
+    <div class="take">
+      <div><b><i>t</i> = gap ÷ standard error.</b><p>A gap is only convincing compared with how much gaps wobble by chance.</p></div>
+      <div><b>Spread and size set the wobble.</b><p>More spread raises the standard error; bigger groups lower it.</p></div>
+      <div><b>Different spreads: don't pool.</b><p>When a small group is noisy, the pooled test raises false alarms.</p></div>
+      <div><b>Check, then test.</b><p>Levene's test picks the version; the <i>t</i> test answers the question about the averages.</p></div>
+    </div>
+  </section>
+</div>
+</div>
+<footer class="band">Created by Josephine Sarpong Akosa. Free to use, share and adapt: code under the MIT License, teaching text under CC BY 4.0 (see the LICENSE file). Made-up data for teaching, except where a business example says otherwise.</footer>
+<script>
+{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+// ---------- presets
+const GEN={names:["Group 1","Group 2"],unit:"points",m:[0,100,1],s:[1,30,1],n:[3,60,1],dec:0};
+const P={
+ same:{...GEN,v:[57,10,20,50,10,20],tail:"two",note:"Equal spreads and equal sizes: the two versions agree."},
+ wide:{...GEN,v:[57,20,20,50,20,20],tail:"two",note:"The same 7-point gap with twice the spread."},
+ diffsd:{...GEN,v:[57,6,20,50,16,20],tail:"two",note:"Spreads differ, sizes equal: same t, different df."},
+ smallnoisy:{...GEN,v:[58,20,8,50,5,40],tail:"two",note:"A small, noisy group and a big, tight one."},
+ bignoisy:{...GEN,v:[58,5,8,50,20,40],tail:"two",note:"A small, tight group and a big, noisy one."},
+ null:{...GEN,v:[50,20,8,50,5,40],tail:"two",note:"Both averages equal. Try tab 3."},
+ macys:{names:["Macy's card","Major card"],unit:"dollars per purchase",m:[80,200,1],s:[1,40,1],n:[3,60,1],dec:0,v:[140,10,16,125,8,20],tail:"two",note:"Lesson 10B slides. Illustrative numbers, not Macy's data."},
+ anchor:{names:["High anchor","Low anchor"],unit:"counteroffer ($000s)",m:[55,95,0.5],s:[0.5,15,0.1],n:[3,40,1],dec:1,v:[76,3.2,12,69,7.5,10],tail:"upper",note:"Made-up role-play data: first offers of $72K vs $62K."},
+ calder:{names:["Denver","Memphis"],unit:"days to process an invoice",m:[1,10,0.1],s:[0.1,4,0.1],n:[3,40,1],dec:1,v:[4.2,1,14,5.6,2,12],tail:"two",note:"Made-up company: automation software (Denver) vs manual entry (Memphis)."},
+ bank:{names:["Male","Female"],unit:"salary (dollars)",m:[25000,70000,100],s:[1000,30000,100],n:[10,200,1],dec:0,v:[45505,15843,68,37210,6711,140],tail:"two",note:"Summary numbers of the course Bank Salaries data. The dots are drawn to match them, so Levene's test here differs from Levene's test on the real data."}
+};
+let C=P.same,M1,S1,N1,M2,S2,N2,TAIL="two",ALPHA=0.05,draws=[],faRes=null;
+// ---------- t, F distributions
+function lgam(x){const c=[76.18009172947146,-86.50532032941677,24.01409824083091,-1.231739572450155,0.1208650973866179e-2,-0.5395239384953e-5];let y=x,t=x+5.5;t-=(x+0.5)*Math.log(t);let s=1.000000000190015;for(const q of c)s+=q/++y;return -t+Math.log(2.5066282746310005*s/x);}
+function bcf(a,b,x){let qab=a+b,qap=a+1,qam=a-1,c=1,d=1-qab*x/qap;if(Math.abs(d)<1e-30)d=1e-30;d=1/d;let h=d;for(let m=1;m<=300;m++){const m2=2*m;let aa=m*(b-m)*x/((qam+m2)*(a+m2));d=1+aa*d;if(Math.abs(d)<1e-30)d=1e-30;c=1+aa/c;if(Math.abs(c)<1e-30)c=1e-30;d=1/d;h*=d*c;aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2));d=1+aa*d;if(Math.abs(d)<1e-30)d=1e-30;c=1+aa/c;if(Math.abs(c)<1e-30)c=1e-30;d=1/d;const del=d*c;h*=del;if(Math.abs(del-1)<3e-12)break;}return h;}
+function ibeta(a,b,x){if(x<=0)return 0;if(x>=1)return 1;const bt=Math.exp(lgam(a+b)-lgam(a)-lgam(b)+a*Math.log(x)+b*Math.log(1-x));return x<(a+1)/(a+b+2)?bt*bcf(a,b,x)/a:1-bt*bcf(b,a,1-x)/b;}
+const p2=(t,df)=>ibeta(df/2,0.5,df/(df+t*t));                 // two-sided
+const pupper=(t,df)=>t>=0?p2(t,df)/2:1-p2(t,df)/2;
+const pval=(t,df,tail)=>tail==="two"?p2(t,df):tail==="upper"?pupper(t,df):pupper(-t,df);
+function tq(pr,df){let lo=0,hi=200;for(let i=0;i<90;i++){const m=(lo+hi)/2;pupper(m,df)>pr?lo=m:hi=m;}return (lo+hi)/2;} // upper-tail quantile
+const pF=(F,d1,d2)=>F<=0?1:ibeta(d2/2,d1/2,d2/(d2+d1*F));
+const tpdf=(x,df)=>Math.exp(lgam((df+1)/2)-lgam(df/2))/Math.sqrt(df*Math.PI)*Math.pow(1+x*x/df,-(df+1)/2);
+// ---------- data drawn to match the settings exactly (evenly spread normal scores)
+function ninv(p){const a=[-39.69683028665376,220.9460984245205,-275.9285104469687,138.357751867269,-30.66479806614716,2.506628277459239],b=[-54.47609879822406,161.5858368580409,-155.6989798598866,66.80131188771972,-13.28068155288572],c=[-0.007784894002430293,-0.3223964580411365,-2.400758277161838,-2.549732539343734,4.374664141464968,2.938163982698783],d=[0.007784695709041462,0.3224671290700398,2.445134137142996,3.754408661907416];
+  if(p<0.02425){const r=Math.sqrt(-2*Math.log(p));return (((((c[0]*r+c[1])*r+c[2])*r+c[3])*r+c[4])*r+c[5])/((((d[0]*r+d[1])*r+d[2])*r+d[3])*r+1);}
+  if(p>1-0.02425){const r=Math.sqrt(-2*Math.log(1-p));return -(((((c[0]*r+c[1])*r+c[2])*r+c[3])*r+c[4])*r+c[5])/((((d[0]*r+d[1])*r+d[2])*r+d[3])*r+1);}
+  const q=p-0.5,r=q*q;return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1);}
+function exact(m,s,n){let z=Array.from({length:n},(_,i)=>ninv((i+0.5)/n));const mz=z.reduce((a,v)=>a+v,0)/n;z=z.map(v=>v-mz);
+  const sd=Math.sqrt(z.reduce((a,v)=>a+v*v,0)/(n-1));return z.map(v=>m+s*v/sd);}
+function levene(x,y){const mx=x.reduce((a,v)=>a+v,0)/x.length,my=y.reduce((a,v)=>a+v,0)/y.length;
+  const zx=x.map(v=>Math.abs(v-mx)),zy=y.map(v=>Math.abs(v-my)),N=x.length+y.length;
+  const ax=zx.reduce((a,v)=>a+v,0)/zx.length,ay=zy.reduce((a,v)=>a+v,0)/zy.length,a=(ax*zx.length+ay*zy.length)/N;
+  const ssb=zx.length*(ax-a)**2+zy.length*(ay-a)**2,ssw=zx.reduce((s,v)=>s+(v-ax)**2,0)+zy.reduce((s,v)=>s+(v-ay)**2,0);
+  const F=ssw>0?(ssb/1)/(ssw/(N-2)):0;return {F,df2:N-2,p:pF(F,1,N-2)};}
+// ---------- the tests
+function tests(m1,s1,n1,m2,s2,n2,tail,alpha){
+  const a=s1*s1/n1,b=s2*s2/n2,se=Math.sqrt(a+b),gap=m1-m2,t=gap/se;
+  const dfw=(a+b)**2/(a*a/(n1-1)+b*b/(n2-1)),dfh=Math.max(1,Math.floor(dfw+1e-9));
+  const sp=Math.sqrt(((n1-1)*s1*s1+(n2-1)*s2*s2)/(n1+n2-2)),sep=sp*Math.sqrt(1/n1+1/n2),tp=gap/sep,dfp=n1+n2-2;
+  const one=(se,t,df)=>{const crit=tail==="two"?tq(alpha/2,df):tq(alpha,df),p=pval(t,df,tail),tci=tq(alpha/2,df);
+    const rej=tail==="two"?Math.abs(t)>=crit:tail==="upper"?t>=crit:t<=-crit;return {se,t,df,crit,p,rej,lo:gap-tci*se,hi:gap+tci*se};};
+  return {gap,hand:one(se,t,dfh),R:one(se,t,dfw),pool:one(sep,tp,dfp),sp,dfw};}
+// ---------- formatting
+const fn=(v,d)=>{const s=Math.abs(v).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});return (v<0?"−":"")+s;};
+const fp=p=>p<0.000001?"< 0.000001":(Math.floor(p*1e6)/1e6).toFixed(6); // six decimals, cut off like the technology page
+const fpr=p=>p<0.001?"< 0.001":"= "+p.toFixed(3);
+const D=()=>C.dec, DS=()=>Math.max(2,C.dec+1);
+// ---------- controls
+const sl={m1:"m",s1:"s",n1:"n",m2:"m",s2:"s",n2:"n"};
+function setRanges(){for(const id in sl){const r=C[sl[id]],e=$(id);e.min=r[0];e.max=r[1];e.step=r[2];}}
+function loadPreset(k){C=P[k];setRanges();[M1,S1,N1,M2,S2,N2]=C.v;["m1","s1","n1","m2","s2","n2"].forEach((id,i)=>$(id).value=C.v[i]);
+  setPressed("tail",C.tail);TAIL=C.tail;$("presetNote").textContent=C.note;
+  $("h1").textContent=C.names[0]==="Group 1"?"Group 1":"Group 1: "+C.names[0];$("h2").textContent=C.names[1]==="Group 2"?"Group 2":"Group 2: "+C.names[1];reset();render();}
+function setPressed(g,v){document.querySelectorAll(`#${g} button`).forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===v));}
+function reset(){draws=[];faRes=null;}
+function read(){M1=+$("m1").value;S1=+$("s1").value;N1=+$("n1").value;M2=+$("m2").value;S2=+$("s2").value;N2=+$("n2").value;}
+// ---------- render
+function render(){
+  const u=C.unit,d=D();
+  $("m1o").textContent=fn(M1,d);$("s1o").textContent=fn(S1,d===0&&C.s[2]<1?1:d);$("n1o").textContent=N1;
+  $("m2o").textContent=fn(M2,d);$("s2o").textContent=fn(S2,d===0&&C.s[2]<1?1:d);$("n2o").textContent=N2;
+  const T=tests(M1,S1,N1,M2,S2,N2,TAIL,ALPHA),x=exact(M1,S1,N1),y=exact(M2,S2,N2),L=levene(x,y);
+  $("dotsCap").innerHTML=`Each dot is one observation (${u}). Dashed lines: group averages; gray bands: ±1 SD; orange bracket: the gap.`;
+  dots(x,y);
+  // Levene
+  const levUneq=L.p<=0.05;
+  $("lev").innerHTML=`<span>SD ratio (larger ÷ smaller): <b>${(Math.max(S1,S2)/Math.min(S1,S2)).toFixed(2)}</b></span><span><i>F</i>(1, ${L.df2}) = <b>${L.F.toFixed(3)}</b></span><span><i>p</i> ${L.p<0.000001?"":"= "}<b class="${levUneq?"cr":"cb"}">${fp(L.p)}</b></span><span>${levUneq?`Spreads differ: use the <b>unequal-variance</b> test (<code>var.equal = FALSE</code>).`:`No evidence the spreads differ: either version is fine (<code>var.equal = TRUE</code> allowed).`}</span>`;
+  // table
+  const H=T.hand,R=T.R,Q=T.pool,ds=DS();
+  const dec=v=>v.rej?`<span class="cr">Reject H<sub>0</sub></span>`:`<span class="cb">Fail to reject H<sub>0</sub></span>`;
+  const cl=Math.round((1-ALPHA)*100);
+  const rows=[["Gap x̄₁ − x̄₂",fn(T.gap,ds),fn(T.gap,ds),fn(T.gap,ds)],
+    ["Standard error",fn(H.se,3),fn(R.se,3),fn(Q.se,3)+` <span class="note">(s<sub>p</sub> = ${fn(T.sp,3)})</span>`],
+    ["Degrees of freedom",`${H.df} <span class="note">(${T.dfw.toFixed(2)} rounded down)</span>`,R.df.toFixed(3),`${Q.df} = n₁ + n₂ − 2`],
+    ["Critical value",(TAIL==="two"?"±":TAIL==="lower"?"−":"")+H.crit.toFixed(4),(TAIL==="two"?"±":TAIL==="lower"?"−":"")+R.crit.toFixed(4),(TAIL==="two"?"±":TAIL==="lower"?"−":"")+Q.crit.toFixed(4)],
+    ["<i>t</i>",`<span class="ct">${fn(H.t,3)}</span>`,`<span class="ct">${fn(R.t,3)}</span>`,`<span class="ct">${fn(Q.t,3)}</span>`],
+    ["<i>p</i>-value",`<span class="ct">${fp(H.p)}</span>`,`<span class="ct">${fp(R.p)}</span>`,`<span class="ct">${fp(Q.p)}</span>`],
+    [`${cl}% interval for μ₁ − μ₂`,`${fn(H.lo,ds)} to ${fn(H.hi,ds)}`,`${fn(R.lo,ds)} to ${fn(R.hi,ds)}`,`${fn(Q.lo,ds)} to ${fn(Q.hi,ds)}`],
+    [`Decision at α = ${ALPHA}`,dec(H),dec(R),dec(Q)]];
+  $("cmp").innerHTML=rows.map((r,i)=>`<tr class="${i===4||i===5?"hl":""}"><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join("");
+  // status
+  const agree=H.rej===Q.rej;
+  let msg=`By hand: <b>t(${H.df}) = ${fn(H.t,2)}, p ${fpr(H.p)}</b>. `;
+  msg+=H.rej?`At α = ${ALPHA} the gap is <span class="cr">significant</span>: reject H<sub>0</sub>. `:`At α = ${ALPHA} the gap is <span class="cb">not significant</span>: fail to reject H<sub>0</sub>. `;
+  if(!agree)msg+=`<b>The two versions disagree.</b> ${levUneq?"Levene's test says the spreads differ, so trust the unequal-variance test.":"Levene's test finds no clear difference in spread, but with sizes this different, the unequal-variance test is the safer choice."}`;
+  else if(Math.abs(Q.se-H.se)/H.se>0.15)msg+=`Both versions reach the same decision here, but their standard errors differ by ${Math.round(Math.abs(Q.se-H.se)/H.se*100)}%: pooling ${Q.se<H.se?"understates":"overstates"} the uncertainty.`;
+  else msg+=`Both versions agree closely.`;
+  $("status").innerHTML=msg;
+  $("curveCap").innerHTML=`Unequal-variance test by hand: <i>t</i> curve with df = ${H.df}. Red: rejection region (α = ${ALPHA}${TAIL==="two"?", split over both tails":""}). Green: your <i>t</i>. Dashed: the pooled test's <i>t</i>.`;
+  curve(H,Q);
+  $("hSE").textContent=fn(H.se,3);
+  hist();fabars();
+  $("dataNote").textContent=C.note;
+}
+function dots(x,y){
+  const svg=$("dots"),W=svg.clientWidth||800,H=230,L=96,R=20;
+  const lo=Math.min(...x,...y),hi=Math.max(...x,...y),pad=(hi-lo)*0.06||1,a=lo-pad,b=hi+pad,X=v=>L+(v-a)/(b-a)*(W-L-R);
+  const r1=60,r2=135,ax=190,band=46,c1=css("--g1"),c2=css("--g2"),cg=css("--gap"),csp=css("--sp"),mute=css("--mute");
+  const rad=Math.max(2.5,Math.min(6,180/Math.sqrt(x.length+y.length)));
+  let g=`<rect x="${X(M1-S1)}" y="${r1-band/2}" width="${X(M1+S1)-X(M1-S1)}" height="${band}" rx="4" fill="${csp}" opacity=".15"/><rect x="${X(M2-S2)}" y="${r2-band/2}" width="${X(M2+S2)-X(M2-S2)}" height="${band}" rx="4" fill="${csp}" opacity=".15"/>`;
+  const jit=(i,n)=>(((i*7)%11)/10-0.5)*band*0.8;
+  x.forEach((v,i)=>g+=`<circle cx="${X(v)}" cy="${r1+jit(i)}" r="${rad}" fill="${c1}" fill-opacity=".85"/>`);
+  y.forEach((v,i)=>g+=`<circle cx="${X(v)}" cy="${r2+jit(i+3)}" r="${rad}" fill="${c2}" fill-opacity=".85"/>`);
+  g+=`<text x="${L-10}" y="${r1+5}" text-anchor="end" font-size="14" font-weight="700" fill="${c1}">${esc(C.names[0])}</text><text x="${L-10}" y="${r2+5}" text-anchor="end" font-size="14" font-weight="700" fill="${c2}">${esc(C.names[1])}</text>`;
+  g+=`<line x1="${X(M1)}" x2="${X(M1)}" y1="${r1-band/2-4}" y2="${ax-22}" stroke="${c1}" stroke-width="2.5" stroke-dasharray="6 4"/><line x1="${X(M2)}" x2="${X(M2)}" y1="${r2-band/2-4}" y2="${ax-22}" stroke="${c2}" stroke-width="2.5" stroke-dasharray="6 4"/>`;
+  const by=ax-20;g+=`<line x1="${X(M1)}" x2="${X(M2)}" y1="${by}" y2="${by}" stroke="${cg}" stroke-width="3"/>`;
+  g+=`<line x1="${L}" x2="${W-R}" y1="${ax}" y2="${ax}" stroke="${mute}" stroke-width="1.5"/>`;
+  ticks(a,b).forEach(v=>g+=`<line x1="${X(v)}" x2="${X(v)}" y1="${ax}" y2="${ax+6}" stroke="${mute}"/><text x="${X(v)}" y="${ax+22}" text-anchor="middle" font-size="12" fill="${mute}">${fn(v,tickDec(a,b))}</text>`);
+  svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.innerHTML=g;}
+function ticks(a,b){const span=b-a,raw=span/6,p=Math.pow(10,Math.floor(Math.log10(raw))),st=[1,2,5,10].map(k=>k*p).find(s=>s>=raw);const out=[];for(let v=Math.ceil(a/st)*st;v<=b+1e-9;v+=st)out.push(+v.toFixed(10));return out;}
+function tickDec(a,b){const raw=(b-a)/6;return raw>=1?0:raw>=0.1?1:2;}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function curve(H,Q){
+  const svg=$("curve"),W=svg.clientWidth||800,Hh=190,L=20,R=20,base=150,top=16,df=H.df;
+  const lim=Math.max(4.5,Math.min(9,Math.max(Math.abs(H.t),Math.abs(Q.t))+0.8)),X=v=>L+(v+lim)/(2*lim)*(W-L-R),pk=tpdf(0,df),Y=v=>base-(base-top)*tpdf(v,df)/pk;
+  const red=css("--red"),blue=css("--blue"),green=css("--green"),mute=css("--mute"),ink=css("--navyink");
+  const area=(a,b)=>{let s=`M${X(a)},${base}`;for(let v=a;v<=b+1e-9;v+=(b-a)/80)s+=` L${X(v).toFixed(1)},${Y(v).toFixed(1)}`;return s+` L${X(b)},${base} Z`;};
+  const c=H.crit;let g="";
+  if(TAIL==="two")g+=`<path d="${area(-lim,-c)}" fill="${red}" opacity=".6"/><path d="${area(-c,c)}" fill="${blue}" opacity=".13"/><path d="${area(c,lim)}" fill="${red}" opacity=".6"/>`;
+  else if(TAIL==="upper")g+=`<path d="${area(-lim,c)}" fill="${blue}" opacity=".13"/><path d="${area(c,lim)}" fill="${red}" opacity=".6"/>`;
+  else g+=`<path d="${area(-lim,-c)}" fill="${red}" opacity=".6"/><path d="${area(-c,lim)}" fill="${blue}" opacity=".13"/>`;
+  let pts=[];for(let v=-lim;v<=lim+1e-9;v+=lim/100)pts.push(`${X(v).toFixed(1)},${Y(v).toFixed(1)}`);
+  g+=`<polyline points="${pts.join(" ")}" fill="none" stroke="${ink}" stroke-width="2"/><line x1="${L}" x2="${W-R}" y1="${base}" y2="${base}" stroke="${mute}"/>`;
+  const cs=TAIL==="two"?[-c,c]:TAIL==="upper"?[c]:[-c];
+  cs.forEach(v=>g+=`<line x1="${X(v)}" x2="${X(v)}" y1="${base}" y2="${base+6}" stroke="${red}" stroke-width="2"/><text x="${X(v)}" y="${base+20}" text-anchor="middle" font-size="12" fill="${red}">${fn(v,3)}</text>`);
+  g+=`<text x="${X(0)}" y="${base+20}" text-anchor="middle" font-size="12" fill="${mute}">0</text>`;
+  const tp=Math.max(-lim+0.05,Math.min(lim-0.05,Q.t)),th=Math.max(-lim+0.05,Math.min(lim-0.05,H.t));
+  g+=`<line x1="${X(tp)}" x2="${X(tp)}" y1="${top+18}" y2="${base}" stroke="${mute}" stroke-width="2" stroke-dasharray="5 4"/><text x="${X(tp)}" y="${top+12}" text-anchor="middle" font-size="12" fill="${mute}">pooled ${fn(Q.t,2)}</text>`;
+  g+=`<line x1="${X(th)}" x2="${X(th)}" y1="${top+38}" y2="${base}" stroke="${green}" stroke-width="3"/><text x="${X(th)}" y="${top+32}" text-anchor="middle" font-size="13" font-weight="700" fill="${green}">t = ${fn(H.t,2)}</text>`;
+  svg.setAttribute("viewBox",`0 0 ${W} ${Hh}`);svg.innerHTML=g;}
+// ---------- simulation helpers
+function rnorm(){let u=0,v=0;while(u===0)u=Math.random();while(v===0)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+function sample(m,s,n){let a=new Array(n);for(let i=0;i<n;i++)a[i]=m+s*rnorm();return a;}
+const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
+const vr=(a,m)=>a.reduce((s,v)=>s+(v-m)**2,0)/(a.length-1);
+function drawN(k){let last;for(let i=0;i<k;i++){const a=sample(M1,S1,N1),b=sample(M2,S2,N2);last=[mean(a),mean(b)];draws.push(last[0]-last[1]);}
+  $("lastDraw").innerHTML=`Last draw: <span class="c1">x̄₁ = ${fn(last[0],DS())}</span>, <span class="c2">x̄₂ = ${fn(last[1],DS())}</span>, gap <span class="cg">${fn(last[0]-last[1],DS())}</span>.`;hist();}
+function hist(){
+  const svg=$("hist"),W=svg.clientWidth||800,H=250,L=20,R=20,base=210,top=14;
+  const se=Math.sqrt(S1*S1/N1+S2*S2/N2),mu=M1-M2,a=mu-4.2*se,b=mu+4.2*se,X=v=>L+(v-a)/(b-a)*(W-L-R);
+  const nb=36,w=(b-a)/nb,cnt=new Array(nb).fill(0);draws.forEach(v=>{const k=Math.floor((v-a)/w);if(k>=0&&k<nb)cnt[k]++;});
+  const n=draws.length,dens=cnt.map(c=>n?c/(n*w):0),pk=Math.max(1/(se*Math.sqrt(2*Math.PI)),...dens),Y=v=>base-(base-top)*v/pk;
+  const cg=css("--gap"),csp=css("--sp"),mute=css("--mute"),ink=css("--navyink");let g="";
+  dens.forEach((d,k)=>{if(d>0)g+=`<rect x="${X(a+k*w)+1}" y="${Y(d)}" width="${Math.max(1,X(a+(k+1)*w)-X(a+k*w)-2)}" height="${base-Y(d)}" fill="${cg}" opacity=".75"/>`;});
+  let pts=[];for(let v=a;v<=b+1e-9;v+=(b-a)/120)pts.push(`${X(v).toFixed(1)},${Y(Math.exp(-(((v-mu)/se)**2)/2)/(se*Math.sqrt(2*Math.PI))).toFixed(1)}`);
+  g+=`<polyline points="${pts.join(" ")}" fill="none" stroke="${ink}" stroke-width="2"/>`;
+  g+=`<line x1="${X(mu-se)}" x2="${X(mu+se)}" y1="${base-6}" y2="${base-6}" stroke="${csp}" stroke-width="4"/><text x="${X(mu+se)+6}" y="${base-2}" font-size="12" fill="${csp}">±1 standard error</text>`;
+  g+=`<line x1="${L}" x2="${W-R}" y1="${base}" y2="${base}" stroke="${mute}"/>`;
+  ticks(a,b).forEach(v=>g+=`<line x1="${X(v)}" x2="${X(v)}" y1="${base}" y2="${base+6}" stroke="${mute}"/><text x="${X(v)}" y="${base+20}" text-anchor="middle" font-size="12" fill="${mute}">${fn(v,tickDec(a,b))}</text>`);
+  if(0>=a&&0<=b)g+=`<line x1="${X(0)}" x2="${X(0)}" y1="${top}" y2="${base}" stroke="${css("--g1")}" stroke-width="1.5" stroke-dasharray="4 4"/><text x="${X(0)}" y="${top+10}" text-anchor="middle" font-size="12" fill="${css("--g1")}">0: no gap</text>`;
+  g+=`<text x="${(L+W-R)/2}" y="${base+38}" text-anchor="middle" font-size="13" fill="${mute}">gap between sample averages, x̄₁ − x̄₂ (${esc(C.unit)})</text>`;
+  svg.setAttribute("viewBox",`0 0 ${W} ${H+10}`);svg.innerHTML=g;
+  $("hN").textContent=n.toLocaleString("en-US");
+  if(n>=2){const m=mean(draws);$("hSD").textContent=fn(Math.sqrt(vr(draws,m)),3);}else $("hSD").textContent="–";
+  if(!n)$("lastDraw").textContent="";}
+function runFA(){const R=2000;let rw=0,rp=0;
+  for(let i=0;i<R;i++){const a=sample(0,S1,N1),b=sample(0,S2,N2),ma=mean(a),mb=mean(b),va=vr(a,ma),vb=vr(b,mb);
+    const A=va/N1,B=vb/N2,se=Math.sqrt(A+B),t=(ma-mb)/se,df=(A+B)**2/(A*A/(N1-1)+B*B/(N2-1));
+    const sp2=((N1-1)*va+(N2-1)*vb)/(N1+N2-2),tp=(ma-mb)/Math.sqrt(sp2*(1/N1+1/N2));
+    if(pval(t,df,TAIL)<=ALPHA)rw++;if(pval(tp,N1+N2-2,TAIL)<=ALPHA)rp++;}
+  faRes={w:rw/R,p:rp/R,R};fabars();}
+function fabars(){
+  const svg=$("fabars"),W=svg.clientWidth||800,H=230,L=180,R=60,top=20,bh=46;
+  const red=css("--red"),green=css("--green"),mute=css("--mute"),ink=css("--ink");
+  const maxv=Math.max(0.2,faRes?Math.max(faRes.w,faRes.p)*1.15:0.2),X=v=>L+v/maxv*(W-L-R);let g="";
+  const rows=[["Unequal variances (Welch)",faRes?faRes.w:null],["Equal variances (pooled)",faRes?faRes.p:null]];
+  rows.forEach(([lab,v],i)=>{const y=top+i*(bh+30);g+=`<text x="${L-10}" y="${y+bh/2+5}" text-anchor="end" font-size="14" fill="${ink}">${lab}</text>`;
+    if(v!==null){const bad=v>ALPHA*1.6||v<ALPHA/2.5;g+=`<rect x="${L}" y="${y}" width="${Math.max(2,X(v)-L)}" height="${bh}" rx="4" fill="${bad?red:green}" opacity=".8"/><text x="${X(v)+8}" y="${y+bh/2+5}" font-size="15" font-weight="700" fill="${bad?red:green}">${(v*100).toFixed(1)}%</text>`;}
+    else g+=`<rect x="${L}" y="${y}" width="${W-L-R}" height="${bh}" rx="4" fill="${mute}" opacity=".08"/>`;});
+  const yb=top+2*(bh+30)-14;g+=`<line x1="${X(ALPHA)}" x2="${X(ALPHA)}" y1="${top-8}" y2="${yb}" stroke="${ink}" stroke-width="2" stroke-dasharray="6 4"/><text x="${X(ALPHA)}" y="${yb+16}" text-anchor="middle" font-size="13" fill="${ink}">α = ${(ALPHA*100).toFixed(0)}%: the target</text>`;
+  svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.innerHTML=g;
+  if(!faRes){$("faText").innerHTML=`Press the button to run the studies with your current spreads and sizes (SDs ${fn(S1,D())} and ${fn(S2,D())}; sizes ${N1} and ${N2}).`;return;}
+  const {w,p}=faRes;let t=`With the averages truly equal, the unequal-variance test raised a false alarm in <b>${(w*100).toFixed(1)}%</b> of 2,000 studies and the pooled test in <b>${(p*100).toFixed(1)}%</b> (target ${(ALPHA*100).toFixed(0)}%). `;
+  if(p>ALPHA*1.6)t+=`The pooled test <span class="cr">cries wolf too often</span>: the small group is the noisy one, so pooling makes the standard error too small.`;
+  else if(p<ALPHA/2.5)t+=`The pooled test is <span class="cb">too cautious</span>: the big group is the noisy one, so pooling makes the standard error too big, and real differences would be missed too.`;
+  else t+=`Both tests behave well here: the spreads or the sizes are similar enough.`;
+  $("faText").innerHTML=t;}
+// ---------- events
+$("preset").addEventListener("change",e=>loadPreset(e.target.value));
+["m1","s1","n1","m2","s2","n2"].forEach(id=>$(id).addEventListener("input",()=>{read();reset();render();}));
+document.querySelectorAll("#tail button").forEach(b=>b.addEventListener("click",()=>{TAIL=b.dataset.v;setPressed("tail",TAIL);faRes=null;render();}));
+document.querySelectorAll("#alpha button").forEach(b=>b.addEventListener("click",()=>{ALPHA=+b.dataset.v;setPressed("alpha",b.dataset.v);faRes=null;render();}));
+const tabs=[["tb1","v1"],["tb2","v2"],["tb3","v3"]];
+tabs.forEach(([t,v])=>$(t).addEventListener("click",()=>{tabs.forEach(([t2,v2])=>{$(t2).setAttribute("aria-selected",t2===t);$(v2).hidden=t2!==t;});render();}));
+$("d1").addEventListener("click",()=>drawN(1));$("d100").addEventListener("click",()=>drawN(100));$("d1000").addEventListener("click",()=>drawN(1000));
+$("dclr").addEventListener("click",()=>{draws=[];hist();});
+$("fa").addEventListener("click",runFA);
+const ro=new ResizeObserver(()=>render());ro.observe($("dots"));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>render());
+loadPreset("same");
+}
+</script>
+</body>
+</html>
