@@ -12,7 +12,7 @@ The same apps are also available on Josephine Sarpong Akosa's personal website: 
 |---|---|---|---|
 | Invoice audit: confidence intervals | Estimation | [Open the app](https://data-and-stats-course-hub.github.io/ITAO-20200/stats-apps/confidence-intervals/index.html) | [Activity](https://data-and-stats-course-hub.github.io/ITAO-20200/stats-apps/confidence-intervals/activity.html) |
 | Where does the variation go? SST = SSR + SSE | Regression | [Open the app](https://data-and-stats-course-hub.github.io/ITAO-20200/stats-apps/regression-sums-of-squares/index.html) | — |
-| TikTok or Instagram? Interaction terms | Regression | [Open the app](https://data-and-stats-course-hub.github.io/ITAO-20200/stats-apps/interaction-terms/index.html) | — |
+| In-store or online? Interaction terms | Regression | [Open the app](https://data-and-stats-course-hub.github.io/ITAO-20200/stats-apps/interaction-corner-brew/index.html) | — |
 | The independent t test lab: two groups, two spreads | Hypothesis testing | [Open the app](https://data-and-stats-course-hub.github.io/ITAO-20200/stats-apps/independent-t-test/index.html) | [Activity](https://data-and-stats-course-hub.github.io/ITAO-20200/stats-apps/independent-t-test/activity.html) |
 | The one-way ANOVA lab: signal vs noise | Hypothesis testing | [Open the app](https://data-and-stats-course-hub.github.io/ITAO-20200/stats-apps/one-way-anova/index.html) | [Activity](https://data-and-stats-course-hub.github.io/ITAO-20200/stats-apps/one-way-anova/activity.html) |
 
@@ -28,7 +28,12 @@ The same apps are also available on Josephine Sarpong Akosa's personal website: 
 
 **Where does the variation go? SST = SSR + SSE.** Students move the points of a small regression example (managers' stress vs. employees supervised) and watch the total variation (SST) split into what the line explains (SSR) and what it misses (SSE), with r and r². The page explains every quantity, includes a worked table, guided "Try this" tasks and "Check yourself" questions, so it can be used without lecture slides.
 
-**TikTok or Instagram? Interaction terms.** Threadline, a student-run apparel brand, ran 32 weekly ad campaigns (16 on Instagram, 16 on TikTok). Students fit sales on ad spend and platform without and with an interaction term, and see the lines go from parallel to crossing at about $2K a week. The app shows the fitted equation, the full regression output (coefficients, standard errors, t, p-values, R²), predicted sales on each platform at any budget, and explanation sections with "Try this" tasks and "Check yourself" questions. The simulated data download as `threadline_ads.csv`.
+**In-store or online? Interaction terms.** Corner Brew, a coffee chain, ran 40 weekly ad campaigns (20 in-store, 20 online). Students fit sales on ad spend and channel without and with an interaction term (Ads × Online) and see what leaving the interaction out can cause:
+- **A misleading channel effect:** without the interaction, Online looks not significant (p = 0.24), even though the channels behave very differently.
+- **Patterned residuals:** a residual plot with a trend line for each channel shows the online residuals tilting up and the in-store residuals tilting down; with the interaction, both trends flatten.
+- **Wrong decisions and a worse fit:** the model without interaction ranks the channels the same way at every budget, and a side-by-side table compares R², adjusted R², the standard error and the p-values of both models.
+
+With the interaction, the lines go from parallel to crossing at about $2.5K a week. The app shows the population model (β's and ε), the fitted equation, the regression output, each channel's intercept and slope, and predicted sales in each channel at any budget. A **What if?** slider changes how much more an extra $1K of ads pays off online, so students can see both models agree when there is no interaction and diverge as it grows. Explanation sections include "Try this" tasks and "Check yourself" questions. The simulated data download as `CornerBrew_ads.csv`.
 
 All data are simulated or small teaching examples.
 
@@ -45,9 +50,17 @@ stats-apps/
 │   └── answer-key.html             ← instructors
 ├── regression-sums-of-squares/
 │   └── index.html                  ← the app
-└── interaction-terms/
+├── interaction-corner-brew/
+│   ├── index.html                  ← the app
+│   └── CornerBrew_ads.csv          ← the data
+├── independent-t-test/
+│   ├── index.html                  ← the app
+│   ├── activity.html               ← student activity (printable)
+│   └── answer-key.html             ← instructors
+└── one-way-anova/
     ├── index.html                  ← the app
-    └── threadline_ads.csv          ← the data
+    ├── activity.html               ← student activity (printable)
+    └── answer-key.html             ← instructors
 ```
 
 Each app lives in its own folder, and the app itself is always that folder's `index.html`. Folder names use lowercase letters and hyphens only (no spaces), because they become part of the web address.
