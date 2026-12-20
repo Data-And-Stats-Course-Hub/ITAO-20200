@@ -77,21 +77,9 @@ Each app lives in its own folder, and the app itself is always that folder's `in
 
 ## Where the files are hosted
 
-- **Course hub:** the `stats-apps` folder in the repository [data-and-stats-course-hub/ITAO-20200](https://github.com/data-and-stats-course-hub/ITAO-20200), published at [https://data-and-stats-course-hub.github.io/ITAO-20200/stats-apps/](https://data-and-stats-course-hub.github.io/ITAO-20200/stats-apps/).
+- **Course hub:** the `stats-apps` Published at [https://data-and-stats-course-hub.github.io/ITAO-20200/stats-apps/](https://data-and-stats-course-hub.github.io/ITAO-20200/stats-apps/).
 - **Personal website:** a copy on [https://jsakosa.github.io/](https://jsakosa.github.io/).
 
-When an app changes, update both copies so they stay identical.
-
-## Update an app or add a new one
-
-**Update an app:** in the repository, open the `stats-apps` folder, then the app's folder. Click **Add file** → **Upload files**, drag in the changed file (same name as before), and click **Commit changes**. GitHub replaces the old file, and the site updates within a few minutes.
-
-**Add a new app:**
-1. Make a new folder named for the app (for example `hypothesis-testing`), with the app saved as `index.html` inside it, plus any activity pages.
-2. Open the home page's `index.html` (in `stats-apps`) and find the block marked **THE LIST OF APPS**. Copy one `{ ... }` entry, paste it at the end of the list, and change the title, folder, topic, tags and text. Apps with the same topic are grouped together.
-3. Add a `← All apps` link at the top of the new app, pointing to `../index.html`, so visitors can get back to the home page.
-4. In the repository, open the `stats-apps` folder, click **Add file** → **Upload files**, drag in the new folder and the updated `index.html`, and commit.
-5. Add the app to the table at the top of this README.
 
 ## Use these apps in your own course
 
