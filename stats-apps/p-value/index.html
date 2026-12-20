@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Where does a p-value come from?</title>
+<meta name="claude:search" content="A step-by-step interactive statistics app that explains where a p-value comes from. Six short steps set up a hypothesis test about a drive-thru wait time, take pretend samples assuming the null hypothesis is true, count the samples as far off as the real one or farther, compare lower-tailed, upper-tailed and two-tailed tests, and make a decision by comparing the p-value with alpha, ending with a true/false check.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm classroom instrument, matched to the course slides (ITAO 20200 Lesson 9)
+   IDEA: pretend the claim is true, take many samples, count the ones as far off as ours: that share is the p-value
+   COLOUR: cream page, white cards; claim navy dashed, sample averages x̄ cyan, shop's curve pale navy, pile light cyan with dark red tail dots (like Josie's power app null distribution),
+           reject red, fail to reject blue (course colour code). Follows light/dark mode. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#F7F5F0,#0e1622);--card:light-dark(#ffffff,#152131);--soft:light-dark(#f4f6f9,#1b2a3d);--ink:light-dark(#212121,#e8edf3);--mut:light-dark(#6e7681,#9aa6b4);--line:light-dark(#d6dce4,#2a3a4e);
+  --navy:#0a233f;--navyink:light-dark(#0a233f,#cfe0f2);--btn:light-dark(#0a233f,#3d5a80);--gold:#b09043;
+  --xb:light-dark(#0098C9,#33b6e0);--p:light-dark(#A52A2A,#f07c74);--red:light-dark(#b1252c,#ff7b7b);--blue:light-dark(#005ab4,#7fb2ff);--dot:light-dark(#AEEFF9,#46b3c7);--pop:light-dark(#D0DAE7,#a9bcd6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Roboto,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+h1,h2{color:var(--navyink);font-weight:700;line-height:1.1;margin:0 0 .5em;text-wrap:balance}
+h1{font-size:clamp(28px,3.6vw,42px);margin:0}h2{font-size:clamp(22px,2.6vw,28px)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+.p{color:var(--p);font-weight:700}.x{color:var(--xb);font-weight:700}.cn{color:var(--navyink);font-weight:700}.cr{color:var(--red);font-weight:700}.cb{color:var(--blue);font-weight:700}
+button,input{font:inherit;font-size:16px;color:var(--ink)}
+button{min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--navyink);background:var(--card);color:var(--navyink);cursor:pointer;font-weight:600}
+button[aria-pressed=true]{border-color:var(--btn);background:var(--btn);color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:8px}.row button{flex:1 1 auto}
+svg text{font-family:Roboto,system-ui,sans-serif;paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.note{font-size:14px;color:var(--mut);margin:8px 0 0}
+:focus-visible{outline:3px solid var(--xb);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header.wrap{padding-top:30px;padding-bottom:6px}
+header .tag{display:inline-block;margin-bottom:8px;color:var(--gold);font-weight:600;font-size:14px}
+header p{margin:8px 0 0;max-width:82ch;color:var(--mut)}
+header .links{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:10px}
+header .links a{color:var(--navyink);font-weight:600;text-underline-offset:3px}
+nav{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+nav button{flex:1 1 140px;display:flex;align-items:center;gap:8px;text-align:left;font-size:15px;padding:8px 12px;border-radius:999px}
+nav button b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--soft);color:var(--navyink);font-size:14px;flex:none}
+nav button[aria-pressed=true] b{background:#fff;color:var(--navy)}
+</style>
+<header class="wrap">
+  <span class="tag">Hypothesis testing · p-values</span>
+  <h1>Where does a p-value come from?</h1>
+  <p>A coffee shop claims an average drive-thru wait. Pretend the claim is true, take lots of pretend samples, and count how often luck alone gives a result as far off as ours. Six short steps.</p>
+  <div class="links"><a href="../index.html">All apps</a></div>
+  <nav id="nav" aria-label="Steps"></nav>
+</header>
+
+<style>
+main{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:40px}
+main.wrap{padding-top:24px;padding-bottom:48px;align-items:start}
+.txt,#vis{background:var(--card);border-radius:16px;padding:clamp(18px,2.4vw,28px);box-shadow:0 6px 22px rgba(12,35,64,.10)}
+#vis[hidden]{display:none}
+@media(max-width:880px){main{grid-template-columns:minmax(0,1fr)}}
+main.full{grid-template-columns:minmax(0,1fr)}
+.txt p{margin:0 0 14px}
+.txt .lbl{font-size:15px;font-weight:700;margin:24px 0 10px}
+.txt .row{margin:4px 0 20px}
+.choice{margin:4px 0 20px}
+#vis .row{margin-top:20px}
+#resetAvg:disabled{opacity:.45;cursor:default}
+#vis .row[hidden]{display:none}
+.txt [data-tt]{line-height:1.25;padding:8px 10px}.txt [data-tt] small{font-weight:400;font-size:13px;opacity:.85}
+.tk{font-size:15px;font-weight:700;margin:20px 0 8px}
+.takes{display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:8px}
+.tog{align-items:center}.tog span{font-size:15px;font-weight:700;margin-right:4px}.tog button{flex:0 1 auto}
+.nextback{display:flex;gap:12px;margin-top:32px}
+.nextback button{flex:1}
+#next{background:var(--btn);color:#fff;border-color:var(--btn)}
+.terms{list-style:none;padding:0;margin:0}
+.terms li{padding:8px 0;border-top:1px solid var(--line)}
+.terms li:last-child{border-bottom:1px solid var(--line)}
+.terms b{display:inline-block;min-width:96px}
+.choice{display:grid;gap:10px}
+.choice button{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 12px;text-align:left;padding:10px 14px}
+.choice button small{grid-column:1;font-weight:400;font-size:14px;opacity:.85}
+.choice button .pv{grid-row:1/3;grid-column:2;font-size:20px;font-weight:800}
+input[type=range]{width:100%;accent-color:var(--xb);min-height:40px}
+details{margin-top:16px;font-size:15px}
+summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center}
+.fld{display:grid;grid-template-columns:minmax(0,1fr) 90px;align-items:center;gap:8px;margin:6px 0}
+.fld input{width:100%;min-height:44px;padding:6px 10px;border:1px solid var(--navyink);border-radius:8px;background:var(--card)}
+.signsvg{display:block;width:100%;max-width:520px;margin:6px auto 0}.signsvg text{stroke:none;font-family:Roboto,system-ui,sans-serif}
+.sign small{display:block;font-size:15px;color:var(--mut);font-weight:600;margin-bottom:6px}
+.sign b{display:block;font-size:clamp(34px,5vw,56px);line-height:1.1}
+.sign b span{white-space:nowrap}
+.sample{max-width:560px;margin:22px auto 0;text-align:center;font-size:19px}
+#dots{width:100%;display:block}
+.takes button:disabled{opacity:.45;cursor:default}
+.tally{margin-top:24px;font-size:17px;line-height:1.5}.tally .big{display:block;margin-bottom:4px}
+.tally .big{font-size:clamp(24px,3vw,32px);font-weight:700;line-height:1.2}
+.exact{display:block;margin-top:10px;padding:8px 12px;border-left:4px solid var(--p);background:var(--soft);border-radius:6px}
+.chk{display:flex;align-items:center;gap:10px;min-height:40px;font-size:15px;margin-top:20px}
+.chk input{width:22px;height:22px}
+.quiz{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media(max-width:760px){.quiz{grid-template-columns:minmax(0,1fr)}}
+.qz{background:var(--soft);border-radius:12px;padding:16px}
+.qz p{margin:0 0 10px;font-weight:600}
+.qz .fb{font-size:15px;margin-top:10px}
+.qz .fb b{display:block}
+footer{border-top:1px solid var(--line);padding:20px 20px 30px;font-size:14px;color:var(--mut)}
+</style>
+<main class="wrap" id="main">
+  <div class="txt" id="txt"></div>
+  <div id="vis">
+    <div id="signBox">
+      <svg class="signsvg" viewBox="0 0 520 410" role="img" aria-label="Drive-thru sign at a coffee shop: Average wait 4 minutes">
+        <ellipse cx="260" cy="396" rx="170" ry="9" fill="#000" fill-opacity=".12"/>
+        <rect x="146" y="250" width="20" height="146" rx="3" fill="#4b5563"/><rect x="354" y="250" width="20" height="146" rx="3" fill="#4b5563"/>
+        <rect x="36" y="16" width="448" height="256" rx="20" fill="#0a233f" stroke="#a7b4c4" stroke-width="5"/>
+        <rect x="50" y="30" width="420" height="228" rx="12" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="3"/>
+        <path d="M50 42a12 12 0 0 1 12-12h396a12 12 0 0 1 12 12v52H50z" fill="#E87722"/>
+        <text x="236" y="74" text-anchor="middle" font-size="30" font-weight="700" fill="#fff" letter-spacing="2">DRIVE-THRU</text>
+        <path d="M392 62h34m-12-12 12 12-12 12" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        <g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M78 140h56l-7 78a8 8 0 0 1-8 7H93a8 8 0 0 1-8-7z" fill="#E87722" stroke="#fff"/>
+          <path d="M134 158c18 0 18 30-2 30"/>
+          <path d="M94 128c-6-8 6-12 0-20M108 128c-6-8 6-12 0-20M122 128c-6-8 6-12 0-20" stroke-width="3.5"/>
+        </g>
+        <text x="306" y="150" text-anchor="middle" font-size="32" font-weight="500" fill="#fff">Average wait</text>
+        <text x="306" y="222" text-anchor="middle" font-size="58" font-weight="700" fill="#fff"><tspan id="sgM" fill="#ffb26b">4</tspan> minutes</text>
+        <circle cx="62" cy="246" r="4" fill="#cbd5e1"/><circle cx="458" cy="246" r="4" fill="#cbd5e1"/>
+      </svg>
+      <p class="sample">The manager's sample: <b><span class="tN">25</span> orders</b>, average wait <b class="x"><span class="tX">4.60</span> minutes</b></p>
+    </div>
+    <div id="chartBox" hidden>
+      <svg id="dots" role="img" aria-label="Pretend shop, one pretend sample, and the pile of pretend sample averages"></svg>
+      <div class="row tog" id="ttRow" role="group" aria-label="Type of test">
+        <span>Type of test:</span>
+        <button data-tt="left">Lower-tailed</button>
+        <button data-tt="right">Upper-tailed</button>
+        <button data-tt="two">Two-tailed</button>
+      </div>
+      <p class="tk">Take pretend samples: <span style="font-weight:400;color:var(--mut)">(1 shows each step)</span></p>
+      <div class="takes">
+        <button id="s1">1</button>
+        <button id="s10">10</button>
+        <button id="s100">100</button>
+        <button id="s1000">1,000</button>
+        <button id="s10k">10,000</button>
+        <button id="s100k">100,000</button>
+      </div>
+      <div class="row tog" role="group" aria-label="Show">
+        <span>Show:</span>
+        <button id="tgSign" aria-pressed="false">Sign's value</button>
+        <button id="tgOurs" aria-pressed="false">Our average</button>
+        <button id="tgP" aria-pressed="false">p-value</button>
+        <button id="s0" style="margin-left:auto">Start over</button>
+      </div>
+      <div class="tally" id="tally" aria-live="polite"></div>
+    </div>
+  </div>
+</main>
+<footer class="wrap">Created by Josephine Sarpong Akosa. Free to use, share and adapt: code under the MIT License, teaching text under CC BY 4.0 (see the LICENSE file). The coffee shop and its numbers are made up for teaching.</footer>
+
+<template id="t1">
+  <h2>The question</h2>
+  <p>A coffee shop's drive-thru sign says the average wait is <b><span class="tM">4</span> minutes</b>. The manager times <span class="tN">25</span> random orders and gets an average of <b class="x"><span class="tX">4.60</span> minutes</b>.</p>
+  <p>Is the sign wrong? Not necessarily. Every group of <span class="tN">25</span> orders gives a different average, <b>just by luck</b>.</p>
+  <p>So the real question is: <b>is <span class="tX">4.60</span> too far from <span class="tM">4</span> to be just luck?</b></p>
+  <p>The manager has only <b>one</b> sample. The p-value answers a "what if" question about it: <b>if the sign were right and we could time <span class="tN">25</span> orders over and over, how often would the average come out as far off as <span class="tX">4.60</span>, or farther?</b></p>
+  <p class="lbl">What does the manager suspect?</p>
+  <div class="row" role="group" aria-label="Type of test">
+    <button data-tt="left">Shorter<br><small>lower-tailed</small></button>
+    <button data-tt="right">Longer<br><small>upper-tailed</small></button>
+    <button data-tt="two">Different<br><small>two-tailed</small></button>
+  </div>
+  <p class="lbl">In statistics terms</p>
+  <ul class="terms">
+    <li><b>H<sub>0</sub>: μ = <span class="tM">4</span></b> what we assume: the sign is right</li>
+    <li><b id="haT"></b> <span id="haW"></span></li>
+    <li><b>x̄ = <span class="tX">4.60</span></b> our evidence, from n = <span class="tN">25</span> orders</li>
+  </ul>
+  <details>
+    <summary>Change the numbers</summary>
+    <div class="fld"><label for="mu0">Average wait on the sign</label><input id="mu0" type="number" step="0.1" value="4"></div>
+    <div class="fld"><label for="xbar">Our sample's average</label><input id="xbar" type="number" step="0.05" value="4.6"></div>
+    <div class="fld"><label for="sd">How much single waits vary, σ</label><input id="sd" type="number" step="0.1" min="0.1" value="1.4"></div>
+    <div class="fld"><label for="n">Orders per sample, n</label><input id="n" type="number" step="1" min="2" max="400" value="25"></div>
+    <p class="note">σ is known from the shop's past records.</p>
+  </details>
+</template>
+<template id="t2">
+  <h2>Pretend the sign is right</h2>
+  <p>In real life we can't repeat the manager's sample over and over. But a computer can act out the "what if": it pretends to be a shop where the average wait really <b>is</b> <span class="tM">4</span> minutes.</p>
+  <p>Time <span class="tN">25</span> orders there and find their average. That is one <b>pretend sample</b>, shown as one dot.</p>
+  <p>Take lots of pretend samples. Most dots pile up near <span class="tM">4</span>, but some land farther away, just by luck.</p>
+</template>
+<template id="t3">
+  <h2>Count the ones as far off as ours</h2>
+  <p id="cnt"></p>
+  <p>The <span class="p">p-value</span> is the share of dark red dots we would get with <b>endless</b> pretend samples: how often luck alone gives a result as far off as ours, or farther, if the sign were right.</p>
+  <p><b>A few pretend samples are not enough.</b> With only a few, the share of dark red dots jumps around. Take thousands and it settles down at the p-value. Press "p-value" under the chart to see the number it settles at.</p>
+  <p class="note">In real life nobody takes pretend samples: the p-value is worked out from the one real sample with a formula. The pretend samples show what that number means.</p>
+  <p class="lbl"><label for="avgR">Try a different sample average: <span class="x" id="avgOut"></span></label></p>
+  <input id="avgR" type="range" step="0.01" style="margin-bottom:8px">
+  <button id="resetAvg" type="button" style="margin-top:6px"></button>
+</template>
+<template id="t4">
+  <h2>Type of test</h2>
+  <p>Which dots count depends on what the manager suspects. <b>Same data, different question, different p-value.</b></p>
+  <div class="choice" id="choice"></div>
+  <p id="tailWhy"></p>
+</template>
+<template id="t5">
+  <h2>Making a decision</h2>
+  <p>Before looking at the data, we choose <b>α</b>: how rare a result must be before we stop blaming luck.</p>
+  <div class="row" role="group" aria-label="Significance level">
+    <button data-al="0.01">α = 0.01</button><button data-al="0.05">α = 0.05</button><button data-al="0.10">α = 0.10</button>
+  </div>
+  <p id="cutT"></p>
+  <p id="decT"></p>
+  <label class="chk"><input id="showCurve" type="checkbox"> <span>Show the smooth curve</span></label>
+  <p class="note" id="curveT">With endless pretend samples, the dots take the shape of a smooth curve. That curve is what the formula uses to get the p-value from one sample.</p>
+</template>
+<template id="t6">
+  <h2>Check yourself</h2>
+  <p>Is each statement true or false?</p>
+  <div class="quiz" id="quiz"></div>
+</template>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const STEPS=['The question','Pretend samples','Find the p-value','Type of test','Make a decision','Check yourself'];
+const S={showSign:false,showOurs:false,showP:false,step:1,tail:'right',alpha:0.05,sims:[],key:'',last:null};
+const TNAME={left:'Lower-tailed',right:'Upper-tailed',two:'Two-tailed'};
+
+/* ---------- math ---------- */
+const ncdf=z=>{const x=Math.abs(z)/Math.SQRT2,k=1/(1+0.3275911*x);const y=1-((((1.061405429*k-1.453152027)*k+1.421413741)*k-0.284496736)*k+0.254829592)*k*Math.exp(-x*x);return Math.min(1,Math.max(0,z>=0?0.5*(1+y):0.5*(1-y)))};
+const npdf=v=>Math.exp(-(v**2)/2)/Math.sqrt(2*Math.PI);
+const invN=p=>{let lo=-40,hi=40;for(let i=0;i<90;i++){const m=(lo+hi)/2;ncdf(m)<p?lo=m:hi=m}return (lo+hi)/2};
+const rn=()=>{let u=0;while(!u)u=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*Math.random())};
+
+/* ---------- numbers (inputs live in step 1; keep values here) ---------- */
+const V={mu0:4,xbar:4.6,sd:1.4,n:25,real:4.6};
+const mu=()=>V.mu0,sig=()=>Math.max(0.05,V.sd),nn=()=>Math.min(400,Math.max(2,Math.round(V.n))),xb=()=>V.xbar;
+const se=()=>sig()/Math.sqrt(nn()),z=()=>(xb()-mu())/se();
+const pOf=(tl=S.tail)=>{const c=ncdf(z());return tl=='right'?1-c:tl=='left'?c:Math.min(1,2*Math.min(c,1-c))};
+const fp=p=>p<0.0001?'< 0.0001':p.toFixed(4);
+const mn=v=>v.toFixed(2);
+const inN=p=>p>=0.1?`about ${Math.round(p*10)} in 10`:p>=0.01?`about ${Math.round(p*100)} in 100`:p>=0.001?`about ${Math.round(p*1000)} in 1,000`:'fewer than 1 in 1,000';
+const ext=(v,tl=S.tail)=>tl=='right'?v>=xb():tl=='left'?v<=xb():Math.abs(v-mu())>=Math.abs(xb()-mu());
+function cond(tl=S.tail){const m=mu(),x=xb(),d=Math.abs(x-m);return tl=='right'?`${mn(x)} minutes or longer`:tl=='left'?`${mn(x)} minutes or shorter`:`${mn(m-d)} or shorter, or ${mn(m+d)} or longer`}
+
+/* ---------- pretend samples ---------- */
+function one(){const n=nn(),m=mu(),s=sig(),a=[];let t=0;for(let i=0;i<n;i++){const v=m+s*rn();a.push(v);t+=v}S.last={vals:a,avg:t/n};return t/n}
+let gen=0,busy=false;
+const lock=on=>{busy=on;document.querySelectorAll('.takes button').forEach(b=>b.disabled=on)};
+function take(k){if(busy)return;const my=gen,go=()=>{if(my!==gen)return;const b=Math.min(k,k>=100000?4000:k>=10000?600:k>=1000?60:k>=100?8:1);for(let i=0;i<b;i++)S.sims.push(one());k-=b;draw();stepDyn();if(k>0)requestAnimationFrame(go)};go()}
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* one sample, shown step by step: orders drop out of the pretend shop, the average is found, then it lands on the chart */
+function animateOne(){
+  if(busy)return;if(RM){take(1);return}
+  const n=nn(),m=mu(),s=sig(),vals=[];let t=0;for(let i=0;i<n;i++){const v=m+s*rn();vals.push(v);t+=v}
+  const avg=t/n,my=gen;lock(true);draw();
+  const NS='http://www.w3.org/2000/svg',g=document.createElementNS(NS,'g');$('dots').appendChild(g);
+  const mk=(tag,at)=>{const el=document.createElementNS(NS,tag);for(const k in at)el.setAttribute(k,at[k]);g.appendChild(el);return el};
+  const balls=vals.map(v=>{const top=G.YA(v);return {el:mk('circle',{cx:G.XA(v),cy:top,r:5,fill:'var(--ink)','fill-opacity':0}),y0:top+(G.aBase-top)*Math.random()*0.85}});
+  const gap=Math.min(70,1500/n),fall=420,t1=n*gap+fall+150,t2=t1+900,t3=t2+800;
+  const ez=u=>u<.5?2*u*u:1-((-2*u+2)**2)/2;let tri=null,dot=null;const t0=performance.now();
+  const frame=now=>{
+    if(my!==gen){g.remove();lock(false);draw();return}
+    const el=now-t0;
+    balls.forEach((b,i)=>{if(el<i*gap)return;const u=ez(Math.min(1,(el-i*gap)/fall));b.el.setAttribute('fill-opacity',.6);b.el.setAttribute('cy',(b.y0+(G.rowY-b.y0)*u).toFixed(1))});
+    if(el>=t1&&!tri){const ax=G.XA(avg);tri=mk('path',{d:`M${ax},${G.rowY+11} l-7,12 h14z`,fill:'var(--xb)'});const tx=mk('text',{x:G.cl(ax,100),y:G.rowY+42,'text-anchor':'middle','font-size':14,'font-weight':700,fill:'var(--ink)'});tx.textContent=`this sample's average: ${mn(avg)} min`}
+    if(el>=t2){const hot=S.step>=3&&ext(avg);if(!dot)dot=mk('circle',{r:7,fill:hot?'var(--p)':'var(--xb)'});const u=ez(Math.min(1,(el-t2)/(t3-t2))),x0=G.XA(avg),y0=G.rowY+26,x1=G.XB(avg),y1=G.land(avg);dot.setAttribute('cx',(x0+(x1-x0)*u).toFixed(1));dot.setAttribute('cy',(y0+(y1-y0)*u).toFixed(1))}
+    if(el<t3+200){requestAnimationFrame(frame);return}
+    g.remove();S.sims.push(avg);S.last={vals,avg};lock(false);draw();stepDyn();
+  };
+  requestAnimationFrame(frame);
+}
+$('s1').onclick=animateOne;$('s10').onclick=()=>take(10);$('s100').onclick=()=>take(100);$('s1000').onclick=()=>take(1000);$('s10k').onclick=()=>take(10000);$('s100k').onclick=()=>take(100000);
+['Sign','Ours','P'].forEach(k=>$('tg'+k).onclick=()=>{S['show'+k]=!S['show'+k];$('tg'+k).setAttribute('aria-pressed',S['show'+k]);draw();stepDyn()});
+$('s0').onclick=()=>{gen++;S.sims=[];S.last=null;S.showOurs=false;S.showP=false;$('tgOurs').setAttribute('aria-pressed',false);$('tgP').setAttribute('aria-pressed',false);draw();stepDyn()};
+
+/* ---------- chart: pretend shop on top, one sample in the middle, pile of averages below ---------- */
+const range=()=>{const m=mu(),e=se(),h=Math.max(4*e,Math.abs(xb()-m)+1.3*e);return [m-h,m+h]};
+let G=null;
+function draw(){
+  if(S.step<2||S.step>5)return;
+  const hl=S.step>=3,sv=$('dots'),W=sv.clientWidth||700,pl=14,pr=14;
+  const m=mu(),s=sig(),x=xb(),d=x-m,e=se();
+  const aTop=30,aBase=104,rowY=150,top=266,base=top+(W<520?200:250),H=base+90;
+  sv.setAttribute('viewBox',`0 0 ${W} ${H}`);sv.setAttribute('height',H);
+  const cl=(v,h=62)=>Math.min(W-pr-h,Math.max(pl+h,v));
+  /* pretend shop: every order's wait */
+  const aLo=Math.max(0,m-3.2*s),aHi=m+3.2*s,XA=v=>pl+(Math.min(aHi,Math.max(aLo,v))-aLo)/(aHi-aLo)*(W-pl-pr),YA=v=>aBase-Math.exp(-(((v-m)/s)**2)/2)*(aBase-aTop);
+  let c=`M${XA(aLo)},${aBase}`;for(let i=0;i<=120;i++){const v=aLo+(aHi-aLo)*i/120;c+=`L${XA(v).toFixed(1)},${YA(v).toFixed(1)}`}c+=`L${XA(aHi)},${aBase}Z`;
+  let o=`<text x="${pl}" y="14" font-size="13" font-weight="700" fill="var(--ink)">Wait times of all orders in the pretend shop</text>`;
+  o+=`<path d="${c}" fill="var(--pop)" stroke="var(--ink)" stroke-width="1.5"/><line x1="${pl}" x2="${W-pr}" y1="${aBase}" y2="${aBase}" stroke="var(--ink)"/>`;
+  for(let k=Math.ceil(aLo);k<=Math.floor(aHi);k++)o+=`<text x="${XA(k)}" y="${aBase+16}" text-anchor="middle" font-size="12" fill="var(--mut)">${k}</text>`;
+  /* one pretend sample */
+  o+=`<line x1="${pl}" x2="${W-pr}" y1="${rowY+7}" y2="${rowY+7}" stroke="var(--line)" stroke-width="2"/>`;
+  if(busy){}
+  else if(S.last){o+=S.last.vals.map(v=>`<circle cx="${XA(v).toFixed(1)}" cy="${rowY}" r="5" fill="var(--ink)" fill-opacity=".6"/>`).join('');
+    const ax=XA(S.last.avg);o+=`<path d="M${ax},${rowY+11} l-7,12 h14z" fill="var(--xb)"/><text x="${cl(ax,100)}" y="${rowY+42}" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)">this sample's average: ${mn(S.last.avg)} min</text>`}
+  else o+=`<text x="${W/2}" y="${rowY-6}" text-anchor="middle" font-size="14" fill="var(--mut)">One pretend sample of ${nn()} orders will show here</text>`;
+  /* pile of averages */
+  const [lo,hi]=range(),X=v=>pl+(Math.min(hi,Math.max(lo,v))-lo)/(hi-lo)*(W-pl-pr),bw=e/6,nb=Math.ceil((hi-lo)/bw),bpx=(W-pl-pr)/nb;
+  const B=Array.from({length:nb},()=>[0,0]);for(const v of S.sims){const i=Math.min(nb-1,Math.max(0,Math.floor((v-lo)/bw)));B[i][hl&&ext(v)?0:1]++}
+  const N=S.sims.length,curve=S.step==5&&$('showCurve')?.checked;
+  const mx=Math.max(1,...B.map(b=>b[0]+b[1]),curve?N*bw*npdf(0)/e:0)*1.05,r=Math.min(bpx/2*0.92,(base-top)/(2*mx)),u=(base-top)/mx;
+  if(r>=1.6)B.forEach((b,i)=>{const cx=pl+(i+.5)*bpx;for(let j=0;j<b[0]+b[1];j++)o+=`<circle cx="${cx.toFixed(1)}" cy="${(base-r-2*r*j).toFixed(1)}" r="${(r*.9).toFixed(2)}" fill="${j<b[0]?'var(--p)':'var(--dot)'}"${r>=3?' stroke="var(--ink)" stroke-width=".7"':''}/>`});
+  else B.forEach((b,i)=>{const xx=pl+i*bpx+.5,w=Math.max(1,bpx-1);if(b[1])o+=`<rect x="${xx}" y="${base-u*(b[0]+b[1])}" width="${w}" height="${u*b[1]}" fill="var(--dot)" stroke="var(--ink)" stroke-width=".5"/>`;if(b[0])o+=`<rect x="${xx}" y="${base-u*b[0]}" width="${w}" height="${u*b[0]}" fill="var(--p)"/>`});
+  if(curve){const sc=Math.max(N,1)*bw/e,uu=r>=1.6?2*r:u,Y=v=>base-npdf((v-m)/e)*sc*uu;let cc='';for(let i=0;i<=200;i++){const v=lo+(hi-lo)*i/200;cc+=(i?'L':'M')+X(v).toFixed(1)+','+Y(v).toFixed(1)}o+=`<path d="${cc}" fill="none" stroke="var(--ink)" stroke-width="2.5"/>`}
+  o+=`<line x1="${pl}" x2="${W-pr}" y1="${base}" y2="${base}" stroke="var(--ink)" stroke-width="1.5"/>`;
+  const st=(hi-lo)>3?.5:(hi-lo)>1.2?.25:.1;
+  for(let v=Math.ceil(lo/st)*st;v<=hi+1e-9;v+=st)o+=`<text x="${X(v)}" y="${base+18}" text-anchor="middle" font-size="13" fill="var(--mut)">${+v.toFixed(2)}</text>`;
+  o+=`<text x="${W/2}" y="${base+80}" text-anchor="middle" font-size="13" fill="var(--mut)">Averages of pretend samples (minutes, zoomed in)</text>`;
+  if(S.showSign)o+=`<line x1="${X(m)}" x2="${X(m)}" y1="${base}" y2="${top-6}" stroke="var(--navyink)" stroke-width="2.5" stroke-dasharray="6 4"/><text x="${cl(X(m))}" y="${base+38}" text-anchor="middle" font-size="14" font-weight="700" fill="var(--navyink)">sign: ${m}</text>`;
+  const ours=hl&&S.tail=='two'?[x,m-d]:[x];
+  if(S.showOurs)ours.forEach((v,i)=>{const px=X(v);o+=`<line x1="${px}" x2="${px}" y1="${base}" y2="${top-24}" stroke="var(--xb)" stroke-width="3"${i?' stroke-dasharray="6 4"':''}/><text x="${cl(px)}" y="${top-30}" text-anchor="middle" font-size="14" font-weight="700" fill="var(--xb)">${i?'just as far '+(x>m?'below':'above')+': '+mn(v):'ours: '+mn(v)}</text>`});
+  if(!N)o+=`<text x="${W/2}" y="${(top+base)/2}" text-anchor="middle" font-size="16" fill="var(--mut)">Each pretend sample's average will land here</text>`;
+  sv.innerHTML=o;
+  G={XA,YA,aBase,rowY,cl,XB:X,land:v=>{const i=Math.min(nb-1,Math.max(0,Math.floor((v-lo)/bw))),n=B[i][0]+B[i][1];return r>=1.6?base-r-2*r*n:Math.max(top,base-u*n-6)}};
+  const k=S.sims.filter(v=>ext(v)).length;
+  const est=k/(N||1),few=N<1000;
+  $('tally').innerHTML=!N?'':S.step==2?`<span class="big">${N.toLocaleString()}</span> pretend sample${N>1?'s':''} taken`
+    :`<span class="big p">${k.toLocaleString()} of ${N.toLocaleString()} pretend samples (${(est*100).toFixed(1)}%)</span>were as far off as ours or farther. ${few?`That is not many pretend samples yet, so this share still jumps around. Keep going: the more you take, the closer it gets to the p-value.`:`With this many pretend samples, the share has nearly settled at the p-value.`}${S.showP?`<span class="exact">p-value = <b>${fp(pOf())}</b>: the share we would get with endless pretend samples.</span>`:''}`;
+}
+
+/* ---------- step text that changes ---------- */
+function setTail(t){S.tail=t;stepDyn();draw()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-tt]');if(b)setTail(b.dataset.tt)});
+function stepDyn(){
+  document.querySelectorAll('[data-tt]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tt==S.tail));
+  document.querySelectorAll('.tX').forEach(e=>e.textContent=mn(xb()));
+  document.querySelectorAll('.tM').forEach(e=>e.textContent=mu());
+  document.querySelectorAll('.tN').forEach(e=>e.textContent=nn());
+  $('sgM').textContent=mu();
+  const m=mu(),x=xb(),d=Math.abs(x-m),p=pOf();
+  if(S.step==1){$('haT').innerHTML=`H<sub>a</sub>: μ ${{left:'<',right:'>',two:'≠'}[S.tail]} ${m}`;$('haW').textContent=`what the manager suspects: the wait is ${{left:'shorter',right:'longer',two:'different'}[S.tail]}`}
+  if(S.step==3){
+    $('cnt').innerHTML=S.tail=='right'?`The manager suspects <b>longer</b> waits. So a dot counts if it is as long as ours <b>or longer</b>: <b class="p">${mn(x)} minutes or more</b>. Those dots turn dark red.`
+      :S.tail=='left'?`The manager suspects <b>shorter</b> waits. So a dot counts if it is as short as ours <b>or shorter</b>: <b class="p">${mn(x)} minutes or less</b>. Those dots turn dark red.`
+      :`The manager suspects the wait is <b>different</b>, so either direction counts. A dot counts if it is at least ${mn(d)} minutes from ${m}: <b class="p">${mn(m-d)} or less, or ${mn(m+d)} or more</b>. Those dots turn dark red.`;
+    const r=$('avgR'),e=se();r.min=(m-4.5*e).toFixed(2);r.max=(m+4.5*e).toFixed(2);r.value=x;$('avgOut').textContent=mn(x)+' minutes';const rb=$('resetAvg');rb.textContent=`Back to the manager's sample (${mn(V.real)})`;rb.disabled=Math.abs(x-V.real)<0.005;
+  }
+  if(S.step==4){
+    const N=S.sims.length,est=t=>S.sims.filter(v=>ext(v,t)).length/N;
+    $('choice').innerHTML=['left','right','two'].map(t=>`<button data-t="${t}" aria-pressed="${t==S.tail}"><span>${TNAME[t]}</span><small>Counts ${cond(t)}${N?`<br>${(est(t)*100).toFixed(1)}% of your pretend samples`:''}</small><span class="pv">${N&&S.showP?'p = '+fp(pOf(t)):'p = ?'}</span></button>`).join('');
+    document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>setTail(b.dataset.t));
+    const up=x>m,same=S.tail=='two'?null:(S.tail=='right')===up;
+    $('tailWhy').innerHTML=!N?'Take pretend samples (buttons beside the chart) to see how many count for each test.':!S.showP?'Press "p-value" under the chart to see each test\'s p-value.<br>':'';$('tailWhy').innerHTML+=!N?'':Math.abs(x-m)<0.005?'Our average equals the sign, so every p-value is large.'
+      :S.tail=='two'?`Two-tailed counts dots on <b>both sides</b>, so its p-value is <b>double</b> the one-tailed p-value.`
+      :same?`Our average is ${up?'above':'below'} ${m}, the direction the manager suspects, so only a few dots count.`
+      :`Our average is ${up?'above':'below'} ${m}, the <b>opposite</b> of what this test asks about. Almost every dot counts, so the p-value is large.`;
+  }
+  if(S.step==5){
+    document.querySelectorAll('[data-al]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.al==S.alpha));
+    const N=S.sims.length,pp=N?S.sims.filter(v=>ext(v)).length/N:0,rej=pp<=S.alpha,rejX=p<=S.alpha;
+    $('cutT').innerHTML=`With <span class="cr">α = ${S.alpha.toFixed(2)}</span>, a result that luck alone would give ${inN(S.alpha)} times or less counts as <b>too rare to blame on luck</b>. The rule is simple: if the p-value is α or smaller, we reject H<sub>0</sub>.`;
+    $('decT').innerHTML=!N?'To decide, we need the p-value. Take pretend samples first (buttons beside the chart), then press "p-value".':!S.showP?`${pp<0?'':''}${(pp*100).toFixed(1)}% of your ${N.toLocaleString()} pretend samples were as far off as ours or farther. Press <b>"p-value"</b> under the chart to see the p-value and make the decision.`:`The p-value is <b class="p">${fp(p)}</b>${N>=1000?` (your ${N.toLocaleString()} pretend samples give a share of ${(pp*100).toFixed(1)}%, close to it)`:''}. It is ${rejX?'<b>smaller than or equal to</b>':'<b>bigger than</b>'} α = ${S.alpha.toFixed(2)}, so we <b class="${rejX?'cr':'cb'}">${rejX?'reject H₀':'fail to reject H₀'}</b>. ${rejX?'A result like ours would be too rare if the sign were right, so the data give evidence the sign is wrong.':'A result like ours could easily happen by luck if the sign were right. The data are not strong enough to say the sign is wrong, but that does not prove the sign is right.'}`;
+  }
+}
+
+/* ---------- steps ---------- */
+const Q=[
+  ['A p-value of 0.02 means there is a 2% chance the sign is right.',false,'The p-value is found by pretending the sign is right. It says how often luck gives a result as far off as ours, not how likely the sign is to be right.'],
+  ['A p-value of 0.02 means: if the sign were right, about 2 in 100 samples would be as far off as ours, or farther.',true,'That is the share of dark red dots.'],
+  ['"As far off or farther" always means a bigger number.',false,'It depends on the type of test: lower-tailed means smaller, upper-tailed means bigger, two-tailed means farther away in either direction.'],
+  ['A p-value of 0.40 proves the sign is right.',false,'It only says luck could easily explain our result. We fail to reject H₀; we never prove it.'],
+  ['Changing α changes the p-value.',false,'α is the line we pick for "too rare." The p-value depends only on the data and the type of test.'],
+  ['A two-tailed p-value is double the one-tailed p-value when our result is on the suspected side.',true,'Dots just as far off on the other side count too.']
+];
+function go(n,push=true){
+  S.step=Math.min(6,Math.max(1,n));
+  $('nav').innerHTML=STEPS.map((s,i)=>`<button data-s="${i+1}" aria-pressed="${i+1==S.step}"><b>${i+1}</b>${s}</button>`).join('');
+  document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>go(+b.dataset.s));
+  $('txt').innerHTML=$('t'+S.step).innerHTML+`<div class="nextback">${S.step>1?'<button id="back">Back</button>':''}${S.step<6?'<button id="next">Next</button>':''}</div>`;
+  $('back')&&($('back').onclick=()=>go(S.step-1));$('next')&&($('next').onclick=()=>go(S.step+1));
+  $('main').classList.toggle('full',S.step==6);$('vis').hidden=S.step==6;
+  $('signBox').hidden=S.step!=1;$('ttRow').hidden=S.step<3;$('chartBox').hidden=S.step==1||S.step==6;
+  if(S.step==1){['mu0','xbar','sd','n'].forEach(id=>{$(id).value=V[id];$(id).addEventListener('input',e=>{const v=+e.target.value;if(!isNaN(v)&&e.target.value!==''){V[id]=v;if(id=='xbar')V.real=v;const k=[V.mu0,V.sd,V.n].join();if(k!==S.key){S.key=k;gen++;S.sims=[];S.last=null}stepDyn()}})})}
+  if(S.step==3){$('avgR').addEventListener('input',e=>{V.xbar=+e.target.value;stepDyn();draw()});$('resetAvg').onclick=()=>{V.xbar=V.real;stepDyn();draw()}}
+  if(S.step==5){document.querySelectorAll('[data-al]').forEach(b=>b.onclick=()=>{S.alpha=+b.dataset.al;stepDyn();draw()});$('showCurve').onchange=draw}
+  if(S.step==6){$('quiz').innerHTML=Q.map((q,i)=>`<div class="qz"><p>${q[0]}</p><div class="row"><button data-q="${i}" data-v="1">True</button><button data-q="${i}" data-v="0">False</button></div><div class="fb" id="fb${i}" aria-live="polite"></div></div>`).join('');
+    document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const i=+b.dataset.q,q=Q[i],ok=(b.dataset.v=='1')===q[1];document.querySelectorAll(`[data-q="${i}"]`).forEach(x=>x.setAttribute('aria-pressed',x===b));$('fb'+i).innerHTML=`<b class="${ok?'':'p'}">${ok?'Correct.':'Not quite.'} It's ${q[1]?'true':'false'}.</b>${q[2]}`})}
+  stepDyn();draw();
+  if(push&&location.hash!=='#step-'+S.step)history.replaceState(null,'','#step-'+S.step);
+}
+const fromHash=()=>{const m=/^#step-([1-6])$/.exec(location.hash);return m?+m[1]:1};
+addEventListener('hashchange',()=>go(fromHash(),false));
+S.key=[V.mu0,V.sd,V.n].join();
+let lastW=0;const ro=new ResizeObserver(()=>{const w=document.body.clientWidth;if(w!==lastW){lastW=w;draw()}});ro.observe(document.body);
+const H=window.claude?.hot;H?.snapshot(()=>({V,tail:S.tail,alpha:S.alpha}));
+const boot=d=>{if(d&&d.V){Object.assign(V,d.V);S.tail=d.tail||S.tail;S.alpha=d.alpha||S.alpha;S.key=[V.mu0,V.sd,V.n].join()}go(fromHash(),false)};
+H?.ready?H.ready(boot):boot(H?.data);
+}
+</script>
+</body>
+</html>

@@ -13,8 +13,10 @@ The same apps are also available on Josephine Sarpong Akosa's personal website: 
 | Invoice audit: confidence intervals | Estimation | [Open the app](https://data-and-stats-course-hub.github.io/ITAO-20200/stats-apps/confidence-intervals/index.html) | [Activity](https://data-and-stats-course-hub.github.io/ITAO-20200/stats-apps/confidence-intervals/activity.html) |
 | Where does the variation go? SST = SSR + SSE | Regression | [Open the app](https://data-and-stats-course-hub.github.io/ITAO-20200/stats-apps/regression-sums-of-squares/index.html) | — |
 | In-store or online? Interaction terms | Regression | [Open the app](https://data-and-stats-course-hub.github.io/ITAO-20200/stats-apps/interaction-corner-brew/index.html) | — |
+| Where does a p-value come from? | Hypothesis testing | [Open the app](https://data-and-stats-course-hub.github.io/ITAO-20200/stats-apps/p-value/index.html) | — |
 | The independent t test lab: two groups, two spreads | Hypothesis testing | [Open the app](https://data-and-stats-course-hub.github.io/ITAO-20200/stats-apps/independent-t-test/index.html) | [Activity](https://data-and-stats-course-hub.github.io/ITAO-20200/stats-apps/independent-t-test/activity.html) |
 | The one-way ANOVA lab: signal vs noise | Hypothesis testing | [Open the app](https://data-and-stats-course-hub.github.io/ITAO-20200/stats-apps/one-way-anova/index.html) | [Activity](https://data-and-stats-course-hub.github.io/ITAO-20200/stats-apps/one-way-anova/activity.html) |
+| Studentized range (q) calculator | Hypothesis testing | [Open the app](https://data-and-stats-course-hub.github.io/ITAO-20200/stats-apps/studentized-range/index.html) | — |
 
 **Instructors:** answer keys are not linked from the apps or the student activities, so students won't stumble on them. The confidence-interval answer key is at [https://data-and-stats-course-hub.github.io/ITAO-20200/stats-apps/confidence-intervals/answer-key.html](https://data-and-stats-course-hub.github.io/ITAO-20200/stats-apps/confidence-intervals/answer-key.html). The independent t test lab's answer key is at [https://data-and-stats-course-hub.github.io/ITAO-20200/stats-apps/independent-t-test/answer-key.html](https://data-and-stats-course-hub.github.io/ITAO-20200/stats-apps/independent-t-test/answer-key.html). The one-way ANOVA lab's answer key is at [https://data-and-stats-course-hub.github.io/ITAO-20200/stats-apps/one-way-anova/answer-key.html](https://data-and-stats-course-hub.github.io/ITAO-20200/stats-apps/one-way-anova/answer-key.html).
 
@@ -35,6 +37,10 @@ The same apps are also available on Josephine Sarpong Akosa's personal website: 
 
 With the interaction, the lines go from parallel to crossing at about $2.5K a week. The app shows the population model (β's and ε), the fitted equation, the regression output, each channel's intercept and slope, and predicted sales in each channel at any budget. A **What if?** slider changes how much more an extra $1K of ads pays off online, so students can see both models agree when there is no interaction and diverge as it grows. Explanation sections include "Try this" tasks and "Check yourself" questions. The simulated data download as `CornerBrew_ads.csv`.
 
+**Where does a p-value come from?** A coffee shop's drive-thru sign says the average wait is 4 minutes; the manager times 25 random orders and gets 4.60 minutes. In six short steps, students pretend the sign is right and take pretend samples from that shop (one sample is animated: 25 orders drop out of the shop, their average is found and lands on a pile of averages, as in a sampling-distribution simulation). The samples as far off as the manager's, or farther, turn dark red (the pile is light cyan, like the null distribution in the power app), and their share is the p-value; with 100,000 pretend samples it matches the exact p-value (0.0161 upper-tailed). Students choose a lower-, upper- or two-tailed test (two-tailed counts both sides: 3.40 or less, or 4.60 or more), compare the three p-values for the same sample, and decide by comparing the p-value with α. Plain-language wording throughout, a true/false check at the end, and "Change the numbers" for any claim, sample average, σ and sample size.
+
+**Studentized range (q) calculator.** The q cutoff for Tukey's HSD test from the number of groups *k*, the error degrees of freedom (with a ∞ row) and the experimentwise α (α_EW), so no printed q table is needed; or the Tukey p-value (R's `p adj`) for a pair's q. A curve of the studentized range distribution shades the right-tail area, and each answer shows the matching R code (`qtukey()` or `ptukey()`). The running example is the Lesson 13A sneaker brand names study (k = 3, df = 27, MSE = 7.944): q cutoff 3.506, HSD 3.13 rating points, only Nike vs New Balance differs (Tukey p = 0.026). Explanation sections cover the q statistic for a pair, where the cutoff comes from, the HSD, what changes the cutoff, R, misreadings, "Try this" and "Check yourself". Values are computed in the browser and match R and SciPy.
+
 All data are simulated or small teaching examples.
 
 ## How the folder is organized
@@ -53,14 +59,18 @@ stats-apps/
 ├── interaction-corner-brew/
 │   ├── index.html                  ← the app
 │   └── CornerBrew_ads.csv          ← the data
+├── p-value/
+│   └── index.html                  ← the app
 ├── independent-t-test/
 │   ├── index.html                  ← the app
 │   ├── activity.html               ← student activity (printable)
 │   └── answer-key.html             ← instructors
-└── one-way-anova/
-    ├── index.html                  ← the app
-    ├── activity.html               ← student activity (printable)
-    └── answer-key.html             ← instructors
+├── one-way-anova/
+│   ├── index.html                  ← the app
+│   ├── activity.html               ← student activity (printable)
+│   └── answer-key.html             ← instructors
+└── studentized-range/
+    └── index.html                  ← the app
 ```
 
 Each app lives in its own folder, and the app itself is always that folder's `index.html`. Folder names use lowercase letters and hyphens only (no spaces), because they become part of the web address.

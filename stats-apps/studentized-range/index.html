@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Studentized range (q) calculator</title>
+<meta name="claude:search" content="An interactive calculator for the studentized range distribution behind Tukey's HSD test. Enter the number of group means, the error degrees of freedom and the experimentwise alpha to get the q cutoff, or type a pair's q statistic to get its Tukey-adjusted p-value. A shaded curve shows the tail area, with a worked sneaker-brand example, try-this tasks and check-yourself questions, like a printed q table brought to life.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm classroom instrument, matched to the course slides (ITAO 20200 Lesson 13B, post-hoc tests)
+   IDEA: a q table brought to life: one cutoff for every pair of group means, read off the studentized range curve
+   COLOUR: cream page, white cards; curve navy (structure), q cutoff and reject region red, a pair's q cyan,
+           p-value green (course colour code, as in the one-way ANOVA lab). Follows light/dark mode. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#F7F5F0,#0e1622);--card:light-dark(#ffffff,#152131);--ink:light-dark(#212121,#e8edf3);--mute:light-dark(#6e7681,#9aa6b4);--line:light-dark(#d6dce4,#2a3a4e);
+  --navy:#0a233f;--navyink:light-dark(#0a233f,#cfe0f2);--gold:#b09043;
+  --cyan:light-dark(#0098C9,#33b6e0);--green:light-dark(#0a843d,#3fbf74);--red:light-dark(#b1252c,#ff7b7b);--blue:light-dark(#005ab4,#7fb2ff);
+  --redfill:light-dark(rgba(177,37,44,.25),rgba(255,123,123,.30));--greenfill:light-dark(rgba(10,132,61,.25),rgba(63,191,116,.30))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Roboto,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{max-width:1240px;margin:0 auto;padding-bottom:0!important}
+header h1{margin:0;font-size:clamp(26px,3.4vw,40px);line-height:1.08;font-weight:700;color:var(--navyink);text-wrap:balance}
+header p{margin:8px 0 0;max-width:82ch;color:var(--mute)}
+header .links{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:12px}
+header .links a{color:var(--navyink);font-weight:600;text-underline-offset:3px}
+header .tag{display:inline-block;margin-bottom:8px;color:var(--gold);font-weight:600;font-size:14px}
+.howto{max-width:1240px;margin:18px auto 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:980px){.howto{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.howto{grid-template-columns:minmax(0,1fr)}}
+.howto div{background:var(--card);border-radius:12px;padding:12px 14px;box-shadow:0 3px 12px rgba(12,35,64,.08);font-size:15px}
+.howto b{color:var(--navyink)}
+</style>
+<header class="band">
+  <span class="tag">Hypothesis testing · Tukey's HSD</span>
+  <h1>Studentized range (q) calculator</h1>
+  <p>After an ANOVA says the group averages are not all equal, Tukey's test checks which pairs differ. It compares each pair with one cutoff, called <b>q</b>. Find that cutoff here (no printed q table needed), or find the p-value for a pair's q, and see where it sits on its curve.</p>
+  <nav class="links"><a href="../index.html">← All apps</a><a href="#learn">How it works</a><a href="#try">Try this</a><a href="#check">Check yourself</a></nav>
+</header>
+<div class="band" style="padding-top:0;padding-bottom:0">
+  <div class="howto">
+    <div><b>1. Pick what you need.</b> "Find the q cutoff" for a decision rule, or "Find a p-value for my q" for one pair.</div>
+    <div><b>2. Enter k and df.</b> k is the number of groups. df is the error df: the Residuals row of the ANOVA table.</div>
+    <div><b>3. Choose α<sub>EW</sub> or type your q.</b> Or press the sneaker example to fill in a worked case.</div>
+    <div><b>4. Read the answer.</b> The shaded area on the curve is α<sub>EW</sub> or the p-value. Check it in R with the code shown.</div>
+  </div>
+</div>
+
+<style>
+.wrap{display:grid;grid-template-columns:minmax(270px,340px) minmax(0,1fr);gap:clamp(18px,3vw,32px);align-items:start;max-width:1240px;margin:0 auto}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border-radius:16px;padding:18px 20px;box-shadow:0 6px 22px rgba(12,35,64,.10)}
+.panel h2{margin:0 0 12px;font-size:18px;color:var(--navyink)}
+.field{margin:0 0 18px}
+.field label{display:block;font-weight:500;font-size:15px;margin-bottom:2px}
+.hint{display:block;font-size:13px;color:var(--mute);line-height:1.4;margin:0 0 8px}
+input[type=number]{width:100%;min-height:44px;font:500 16px Roboto,sans-serif;border-radius:8px;border:1px solid var(--navyink);background:var(--card);color:var(--ink);padding:6px 12px}
+input:disabled{opacity:.5}
+.check{display:flex!important;align-items:center;gap:10px;margin-top:10px;font-size:15px;min-height:32px}
+.check input{width:20px;height:20px;accent-color:var(--navyink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chips button,.ex{min-height:44px;border-radius:8px;border:1px solid var(--navyink);background:var(--card);color:var(--navyink);font:600 15px Roboto,sans-serif;padding:6px 14px;cursor:pointer}
+.chips button[aria-pressed=true]{background:light-dark(var(--navy),#3d5a80);color:#fff;border-color:light-dark(var(--navy),#3d5a80)}
+.ex{width:100%;margin-bottom:18px;text-align:left;line-height:1.3}
+.ex span{display:block;font-weight:400;font-size:13px;color:var(--mute)}
+.pairs{display:grid;gap:8px;margin-top:10px}
+.pairs button{min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:500 14px Roboto,sans-serif;padding:6px 12px;text-align:left;cursor:pointer}
+.err{color:var(--red);font-weight:600;font-size:14px;margin:0;min-height:1.2em}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.tabs button{min-height:44px;border-radius:999px;border:1px solid var(--navyink);background:var(--card);color:var(--navyink);font:600 15px Roboto,sans-serif;padding:6px 16px;cursor:pointer}
+.tabs button[aria-selected=true]{background:light-dark(var(--navy),#3d5a80);color:#fff;border-color:light-dark(var(--navy),#3d5a80)}
+.big{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin:0 0 8px}
+.big span{font-size:15px;color:var(--mute);font-weight:500}
+.big b{font-size:clamp(40px,6vw,56px);line-height:1;font-variant-numeric:tabular-nums}
+.status{font-size:17px;max-width:70ch;margin:0 0 6px}
+.cr{color:var(--red);font-weight:700}.cg{color:var(--green);font-weight:700}.cc{color:var(--cyan);font-weight:700}
+svg.plot{display:block;width:100%;height:310px;margin-top:8px}
+.rcode{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.rcode .k{font-size:14px;color:var(--mute);font-weight:500}
+.rcode code{font:500 14px "Roboto Mono",monospace;background:light-dark(#f4f6f9,#0f1a28);border-radius:8px;padding:8px 12px;overflow-wrap:anywhere}
+.rcode button{min-height:44px;border-radius:8px;border:1px solid var(--navyink);background:var(--card);color:var(--navyink);font:600 14px Roboto,sans-serif;padding:6px 14px;cursor:pointer}
+.busy{opacity:.55;transition:opacity .2s}
+</style>
+<main class="band">
+<div class="wrap">
+  <form class="panel" id="form" aria-label="Settings" novalidate>
+    <h2>Settings</h2>
+    <button type="button" class="ex" id="ex">Use the sneaker example<span>3 brand names, 10 shoppers each: k = 3, df = 27</span></button>
+    <div class="field">
+      <label for="k">Number of groups (k)</label>
+      <span class="hint">How many group averages you are comparing. Three brand names means k = 3.</span>
+      <input type="number" id="k" min="2" max="100" step="1" value="3" inputmode="numeric">
+    </div>
+    <div class="field">
+      <label for="df">Error degrees of freedom (df)</label>
+      <span class="hint">The df in the Residuals (error) row of the ANOVA table. In one-way ANOVA: total sample size minus k.</span>
+      <input type="number" id="df" min="1" step="1" value="27" inputmode="decimal">
+      <label class="check"><input type="checkbox" id="inf"> Very large df (∞), the last row of a q table</label>
+    </div>
+    <div class="field" id="alpha-box">
+      <label for="alpha">Experimentwise alpha (α<sub>EW</sub>)</label>
+      <span class="hint">The chance of at least one false "these two differ" across all the pairs you compare.</span>
+      <input type="number" id="alpha" min="0.0001" max="0.5" step="0.01" value="0.05" inputmode="decimal">
+      <div class="chips" id="chips">
+        <button type="button" data-a="0.10" aria-pressed="false">0.10</button>
+        <button type="button" data-a="0.05" aria-pressed="true">0.05</button>
+        <button type="button" data-a="0.01" aria-pressed="false">0.01</button>
+      </div>
+    </div>
+    <div class="field" id="q-box" hidden>
+      <label for="qobs">Your pair's q statistic</label>
+      <span class="hint">The gap between two group averages divided by its standard error (see "The q statistic for a pair" below).</span>
+      <input type="number" id="qobs" min="0" step="0.01" value="3.927" inputmode="decimal">
+      <div class="pairs" id="pairs">
+        <span class="hint" style="margin:4px 0 0">Sneaker example pairs (k = 3, df = 27):</span>
+        <button type="button" data-q="1.122">Nike vs Adidas: q = 1.122</button>
+        <button type="button" data-q="3.927">Nike vs New Balance: q = 3.927</button>
+        <button type="button" data-q="2.805">Adidas vs New Balance: q = 2.805</button>
+      </div>
+    </div>
+    <p class="err" id="err" role="alert"></p>
+  </form>
+
+  <section class="panel" id="out" aria-label="Results">
+    <div class="tabs" role="tablist">
+      <button type="button" id="tab-crit" role="tab" aria-selected="true">Find the q cutoff</button>
+      <button type="button" id="tab-p" role="tab" aria-selected="false">Find a p-value for my q</button>
+    </div>
+    <div class="big"><span id="big-label">q cutoff</span><b id="big" class="cr">–</b></div>
+    <p class="status" id="say" aria-live="polite"></p>
+    <svg class="plot" id="chart" role="img" aria-label="The studentized range curve with its right tail shaded"></svg>
+    <div class="rcode">
+      <span class="k">Check it in R:</span>
+      <code id="rc"></code>
+      <button type="button" id="copy">Copy</button>
+    </div>
+  </section>
+</div>
+</main>
+
+<style>
+.jump{max-width:1240px;margin:0 auto 14px;display:flex;flex-wrap:wrap;gap:8px 18px;font-size:15px}
+.jump a{color:var(--navyink);font-weight:500;text-underline-offset:3px}
+.learn{max-width:1240px;margin:0 auto;display:grid;gap:18px}
+.learn section{background:var(--card);border-radius:16px;padding:clamp(16px,2.4vw,26px);box-shadow:0 6px 22px rgba(12,35,64,.08);scroll-margin-top:12px}
+.learn h2{margin:0 0 10px;font-size:clamp(20px,2.2vw,26px);color:var(--navyink)}
+.learn p{max-width:82ch;margin:8px 0}
+.learn ul{max-width:82ch;padding-left:1.3em}
+.learn li{margin:6px 0}
+.formula{font-size:clamp(16px,1.9vw,19px);margin:10px 0;padding:10px 14px;background:light-dark(#fffbe6,#1f2a1c);border-left:4px solid var(--gold);border-radius:6px;overflow-x:auto}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px}
+.frac>span:first-child{border-bottom:1.5px solid currentColor;padding:0 4px}
+.frac>span:last-child{padding:0 4px}
+.tbl{overflow-x:auto;max-width:860px}
+table.r{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:15px}
+table.r th,table.r td{padding:7px 10px;text-align:left;vertical-align:top}
+table.r td:not(:first-child),table.r th:not(:first-child){text-align:right;white-space:nowrap}
+table.r thead th{border-top:2px solid var(--navyink);border-bottom:1px solid var(--navyink);color:var(--navyink)}
+table.r tbody tr:last-child td{border-bottom:2px solid var(--navyink)}
+details{border-top:1px solid var(--line);padding:10px 0}
+details:last-of-type{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;font-weight:500;min-height:28px}
+details p{margin:8px 0 0 1.2em}
+.see{color:var(--green);font-weight:500}
+pre{background:light-dark(#f4f6f9,#0f1a28);border-radius:8px;padding:10px 12px;overflow-x:auto;font:13px/1.5 "Roboto Mono",monospace;max-width:82ch}
+dl.gl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;max-width:82ch}
+dl.gl dt{font-weight:700}dl.gl dd{margin:0}
+.take{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media(max-width:900px){.take{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.take{grid-template-columns:minmax(0,1fr)}}
+.take div{border-top:4px solid var(--cyan);padding-top:10px}
+.take div:nth-child(2){border-color:var(--red)}.take div:nth-child(3){border-color:var(--navyink)}.take div:nth-child(4){border-color:var(--green)}
+footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px;max-width:1240px;margin:0 auto}
+</style>
+<div class="band" style="padding-top:0">
+<nav class="jump" aria-label="Jump to"><span style="color:var(--mute)">Jump to:</span><a href="#learn">The question</a><a href="#example">The example</a><a href="#qstat">q for a pair</a><a href="#dist">Where the cutoff comes from</a><a href="#hsd">From q to HSD</a><a href="#changes">What changes the cutoff</a><a href="#r">In R</a><a href="#mistakes">Misreadings</a><a href="#try">Try this</a><a href="#check">Check yourself</a><a href="#glossary">Symbols</a><a href="#takeaways">Takeaways</a></nav>
+<div class="learn">
+  <section id="learn">
+    <h2>The question: which pairs of groups differ?</h2>
+    <p>A significant <i>F</i> in a one-way ANOVA says the group averages are <b>not all equal</b>. It does not say which ones differ. To find out, we compare the groups two at a time.</p>
+    <p>With <i>k</i> groups there are <i>c</i> = <i>k</i>(<i>k</i> − 1)/2 pairs: 3 pairs for 3 groups, 6 for 4, 10 for 5. Running an ordinary <i>t</i> test on each pair at α<sub>CW</sub> = 0.05 lets the chance of at least one false alarm, α<sub>EW</sub>, climb well above 0.05.</p>
+    <p><b>Tukey's HSD</b> (honestly significant difference) fixes this with one cutoff, <b>q</b>, used for every pair. The cutoff is chosen so that, when all the group means are truly equal, the chance of <i>any</i> pair passing it is α<sub>EW</sub>.</p>
+  </section>
+  <section id="example">
+    <h2>The running example: sneaker brand names</h2>
+    <p>A marketing team shows the same sneaker ad to three groups of 10 shoppers. Only the brand name changes. Each shopper rates how much they want the sneaker (1 to 10). The one-way ANOVA gives <i>F</i>(2, 27) = 4.09, <i>p</i> = 0.028, so the averages are not all equal. Which brand names differ?</p>
+    <div class="tbl"><table class="r">
+      <thead><tr><th>Brand name</th><th>Shoppers (<i>n</i>)</th><th>Average rating</th><th>Standard deviation</th></tr></thead>
+      <tbody>
+        <tr><td>Nike</td><td>10</td><td>8.0</td><td>3.02</td></tr>
+        <tr><td>Adidas</td><td>10</td><td>7.0</td><td>3.40</td></tr>
+        <tr><td>New Balance</td><td>10</td><td>4.5</td><td>1.78</td></tr>
+      </tbody>
+    </table></div>
+    <p>From the ANOVA table: SSE = 214.5 with <i>df</i> = 30 − 3 = 27, so MSE = 214.5 ÷ 27 = 7.944. With <i>k</i> = 3 and <i>df</i> = 27, the q cutoff at α<sub>EW</sub> = 0.05 is <b>3.506</b>. Illustrative ratings from the Lesson 13A slides, not real brand data.</p>
+  </section>
+  <section id="qstat">
+    <h2>The q statistic for a pair</h2>
+    <p>For two groups <i>i</i> and <i>j</i>, divide the gap between their averages by its standard error:</p>
+    <div class="formula"><i>q</i> = <span class="frac"><span>| <i>x̄<sub>i</sub></i> − <i>x̄<sub>j</sub></i> |</span><span>√( (MSE/2)(1/<i>n<sub>i</sub></i> + 1/<i>n<sub>j</sub></i>) )</span></span> &nbsp;&nbsp; which, with equal sizes <i>n</i>, is &nbsp;&nbsp; <i>q</i> = <span class="frac"><span>| <i>x̄<sub>i</sub></i> − <i>x̄<sub>j</sub></i> |</span><span>√(MSE / <i>n</i>)</span></span></div>
+    <p>In the example every group has 10 shoppers, so the standard error is √(7.944 ÷ 10) = 0.891 rating points.</p>
+    <div class="tbl"><table class="r">
+      <thead><tr><th>Pair</th><th>Gap</th><th><i>q</i></th><th>q cutoff</th><th>Tukey <i>p</i></th><th>Decision at α<sub>EW</sub> = 0.05</th></tr></thead>
+      <tbody>
+        <tr><td>Nike vs Adidas</td><td>1.0</td><td>1.12</td><td>3.506</td><td>0.710</td><td>Not significantly different</td></tr>
+        <tr><td>Nike vs New Balance</td><td>3.5</td><td>3.93</td><td>3.506</td><td>0.026</td><td>Significantly different</td></tr>
+        <tr><td>Adidas vs New Balance</td><td>2.5</td><td>2.80</td><td>3.506</td><td>0.136</td><td>Not significantly different</td></tr>
+      </tbody>
+    </table></div>
+    <p>Two ways to decide, same answer: the pair's <i>q</i> is larger than the cutoff, or its Tukey <i>p</i>-value is at most α<sub>EW</sub>.</p>
+  </section>
+  <section id="dist">
+    <h2>Where the cutoff comes from</h2>
+    <p>Suppose all <i>k</i> group means are truly equal. Take samples, find the <b>largest</b> gap between any two group averages, and divide it by its standard error. Repeat over and over: those values pile up into the <b>studentized range distribution</b>, the curve in the app. Its shape depends only on <i>k</i> and <i>df</i>.</p>
+    <p>The q cutoff leaves α<sub>EW</sub> of that curve in the right tail. Here is why that controls α<sub>EW</sub>: if the largest gap does not pass the cutoff, no smaller gap can. So the chance that at least one pair passes by luck alone is exactly the chance that the largest one does, which is α<sub>EW</sub>.</p>
+    <p>Only the right tail matters, because gaps are measured as positive distances: a bigger gap is stronger evidence, whichever group is higher.</p>
+  </section>
+  <section id="hsd">
+    <h2>From q to the HSD</h2>
+    <p>Instead of computing <i>q</i> for every pair, turn the cutoff back into rating points. With equal group sizes:</p>
+    <div class="formula">HSD = <i>q</i><sub>cutoff</sub> × √(MSE / <i>n</i>) = 3.506 × 0.891 = 3.13 rating points</div>
+    <p>Any two averages more than 3.13 points apart differ significantly. Only Nike vs New Balance (3.5 points) clears it.</p>
+    <p><b>In a business sentence:</b> At α<sub>EW</sub> = 0.05, the same ad got a significantly higher average desire rating with the Nike name than with the New Balance name (8.0 vs 4.5, Tukey <i>p</i> = 0.026). The other gaps could be random variation.</p>
+  </section>
+  <section id="changes">
+    <h2>What changes the cutoff</h2>
+    <ul>
+      <li><b>More groups, higher bar.</b> More pairs give luck more chances, so the cutoff rises: 3.506 for <i>k</i> = 3, 3.870 for <i>k</i> = 4, 4.130 for <i>k</i> = 5 (all with <i>df</i> = 27).</li>
+      <li><b>More error df, lower bar.</b> A better estimate of the noise (MSE) lowers the cutoff, which levels off at the ∞ row: 3.506 at <i>df</i> = 27, 3.399 at 60, 3.314 at ∞.</li>
+      <li><b>Smaller α<sub>EW</sub>, higher bar.</b> 3.030 at 0.10, 3.506 at 0.05, 4.495 at 0.01.</li>
+      <li><b>Two groups only.</b> With <i>k</i> = 2 there is one pair, and the q cutoff equals √2 times the two-tailed <i>t</i> cutoff: 2.902 = 1.414 × 2.052 at <i>df</i> = 27.</li>
+    </ul>
+  </section>
+  <section id="r">
+    <h2>The same steps in R</h2>
+    <pre>qtukey(0.95, nmeans = 3, df = 27)                      # q cutoff: 3.506
+ptukey(3.93, nmeans = 3, df = 27, lower.tail = FALSE)  # Tukey p for one pair: 0.026
+model &lt;- aov(Rating ~ Brand, data = data)
+TukeyHSD(model)                                        # every pair at once</pre>
+    <p><code>qtukey()</code> takes the area to the <b>left</b> of the cutoff, so use 1 − α<sub>EW</sub> (0.95, not 0.05). In the <code>TukeyHSD()</code> output, <code>diff</code> is the gap between two averages, <code>lwr</code> and <code>upr</code> are diff − HSD and diff + HSD (a confidence interval for the gap, with equal group sizes), and <code>p adj</code> is the Tukey <i>p</i>-value this app computes.</p>
+  </section>
+  <section id="mistakes">
+    <h2>Common misreadings</h2>
+    <ul>
+      <li><b>"k is the number of pairs."</b> No: <i>k</i> is the number of groups. Three groups means <i>k</i> = 3, even though there are three pairs; five groups means <i>k</i> = 5, not 10.</li>
+      <li><b>"df is the total sample size minus 1."</b> No: use the error df, <i>n<sub>T</sub></i> − <i>k</i>, from the Residuals row (27 in the example, not 29).</li>
+      <li><b>"q and t are the same thing."</b> A q cutoff is bigger than √2 times a <i>t</i> cutoff whenever <i>k</i> &gt; 2, because it covers every pair at once.</li>
+      <li><b>"Not significant means the two brands are equally liked."</b> It means the gap could be random variation; the data don't show a difference. Adidas vs New Balance (<i>p</i> = 0.136) might differ with more shoppers.</li>
+      <li><b>"Use 0.05 in qtukey()."</b> <code>qtukey(0.05, …)</code> gives the left-tail cutoff (a small number). Use 0.95.</li>
+    </ul>
+  </section>
+  <section id="try">
+    <h2>Try this</h2>
+    <details><summary>1. Press "Use the sneaker example". What is the q cutoff at α<sub>EW</sub> = 0.05?</summary><p class="see">3.506. Any pair with q above 3.506 differs significantly.</p></details>
+    <details><summary>2. Keep df = 27 and change k to 4, then 5. What happens to the cutoff?</summary><p class="see">It rises to 3.870, then 4.130. More groups means more pairs, so each pair needs a bigger gap.</p></details>
+    <details><summary>3. Back at k = 3, change df to 60, then tick "Very large df (∞)".</summary><p class="see">3.399, then 3.314. More error df lowers the cutoff, and it levels off at the ∞ row.</p></details>
+    <details><summary>4. Back at k = 3, df = 27, press α<sub>EW</sub> = 0.10, then 0.01. Watch the red area.</summary><p class="see">3.030, then 4.495. A smaller α<sub>EW</sub> means a smaller red tail and a higher cutoff.</p></details>
+    <details><summary>5. Switch to "Find a p-value for my q" and press each sneaker pair.</summary><p class="see">Nike vs Adidas: p = 0.7102. Nike vs New Balance: p = 0.0258. Adidas vs New Balance: p = 0.1356. Only Nike vs New Balance is below 0.05, matching the cutoff decision.</p></details>
+    <details><summary>6. Find the q cutoff for k = 2, df = 27. Compare it with the two-tailed t cutoff, 2.052.</summary><p class="see">2.902 = 1.414 × 2.052. With only two groups, Tukey's test is the ordinary two-sample t test with a pooled variance.</p></details>
+  </section>
+  <section id="check">
+    <h2>Check yourself</h2>
+    <details><summary>1. A manager compares 4 store layouts with 8 workers on each. What are k and df for the q cutoff?</summary><p><i>k</i> = 4 groups. <i>n<sub>T</sub></i> = 32, so <i>df</i> = 32 − 4 = 28. The cutoff at α<sub>EW</sub> = 0.05 is 3.861.</p></details>
+    <details><summary>2. MSE = 12, each group has n = 6, and two averages differ by 5.2. Find the pair's q.</summary><p>Standard error = √(12 ÷ 6) = 1.414, so <i>q</i> = 5.2 ÷ 1.414 = 3.68.</p></details>
+    <details><summary>3. Business: in the sneaker study, Nike vs New Balance has q = 3.93 and the cutoff is 3.506. Write the conclusion for the marketing team.</summary><p>At α<sub>EW</sub> = 0.05, the ad got a significantly higher average desire rating with the Nike name than with the New Balance name (8.0 vs 4.5 out of 10). The brand name alone moved how much shoppers wanted the sneaker.</p></details>
+    <details><summary>4. Why is the k = 3 cutoff (3.506) larger than √2 times the t cutoff (2.902)?</summary><p>The t cutoff controls the error for one comparison (α<sub>CW</sub>). The q cutoff covers all three pairs at once, so it must be higher to keep α<sub>EW</sub> at 0.05.</p></details>
+    <details><summary>5. Adidas vs New Balance has Tukey p = 0.136. Can the team say both names are equally appealing?</summary><p>No. The data don't show a significant difference, but a gap of 2.5 points could be real; a larger study might detect it.</p></details>
+  </section>
+  <section id="glossary">
+    <h2>Symbols</h2>
+    <dl class="gl">
+      <dt><i>k</i></dt><dd>number of groups (group averages being compared)</dd>
+      <dt><i>c</i></dt><dd>number of pairs, <i>k</i>(<i>k</i> − 1)/2</dd>
+      <dt><i>n<sub>i</sub></i>, <i>n<sub>T</sub></i></dt><dd>size of group <i>i</i>; total sample size</dd>
+      <dt><i>x̄<sub>i</sub></i></dt><dd>average of group <i>i</i></dd>
+      <dt>MSE, <i>df</i></dt><dd>mean square error and error degrees of freedom (<i>n<sub>T</sub></i> − <i>k</i>), from the ANOVA table</dd>
+      <dt><i>q</i></dt><dd>a pair's gap divided by its standard error</dd>
+      <dt><i>q</i><sub>cutoff</sub></dt><dd>the studentized range value that leaves α<sub>EW</sub> in the right tail</dd>
+      <dt>HSD</dt><dd>honestly significant difference, <i>q</i><sub>cutoff</sub> × √(MSE/<i>n</i>), in the data's units</dd>
+      <dt>α<sub>CW</sub>, α<sub>EW</sub></dt><dd>comparisonwise error rate (one test) and experimentwise error rate (at least one false alarm in a set of tests)</dd>
+      <dt>Tukey <i>p</i></dt><dd>a pair's p-value adjusted for all the pairs (<code>p adj</code> in R)</dd>
+    </dl>
+  </section>
+  <section id="takeaways">
+    <h2>Takeaways</h2>
+    <div class="take">
+      <div><b>One cutoff for every pair.</b><p>Tukey compares each pair's q with the same q cutoff.</p></div>
+      <div><b>It keeps α<sub>EW</sub> in check.</b><p>The cutoff is set on the largest gap, so all the pairs together have only an α<sub>EW</sub> chance of a false alarm.</p></div>
+      <div><b>k and the error df set the curve.</b><p>More groups raise the cutoff; more error df lower it.</p></div>
+      <div><b>Cutoff or p-value: same decision.</b><p>q above the cutoff exactly when Tukey <i>p</i> is at most α<sub>EW</sub>.</p></div>
+    </div>
+  </section>
+</div>
+</div>
+<footer class="band">Created by Josephine Sarpong Akosa. Free to use, share and adapt: code under the MIT License, teaching text under CC BY 4.0 (see the LICENSE file). The sneaker example uses illustrative numbers for teaching. The q values are computed in your browser and match R's <code>qtukey()</code> and <code>ptukey()</code>.</footer>
+<script>
+/* Studentized range distribution: Copenhaver & Holland (1988) inner integral, as in R; outer integral over s = sqrt(chi2/df) by adaptive Gauss-Legendre. Checked against R/SciPy to 7+ digits. */
+function erfc(x) {
+  // accurate complementary error function
+  const ax = Math.abs(x);
+  let r;
+  if (ax < 2.5) {
+    // series for erf
+    let sum = ax, term = ax, n = 0;
+    const x2 = ax * ax;
+    while (Math.abs(term) > 1e-17 * Math.abs(sum)) {
+      n++;
+      term *= -x2 / n;
+      sum += term / (2 * n + 1);
+      if (n > 200) break;
+    }
+    r = 1 - (2 / Math.sqrt(Math.PI)) * sum;
+  } else {
+    // continued fraction (Lentz)
+    const tiny = 1e-300;
+    let f = ax, C = ax, D = 0;
+    for (let i = 1; i < 300; i++) {
+      const a = i / 2;
+      D = ax + a * D; if (D === 0) D = tiny; D = 1 / D;
+      C = ax + a / C; if (C === 0) C = tiny;
+      const delta = C * D;
+      f *= delta;
+      if (Math.abs(delta - 1) < 1e-16) break;
+    }
+    r = Math.exp(-ax * ax) / (f * Math.sqrt(Math.PI));
+  }
+  return x >= 0 ? r : 2 - r;
+}
+function pnorm(x) { return 0.5 * erfc(-x / Math.SQRT2); }
+
+function lgamma(x) {
+  const g = 7;
+  const c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028,
+    771.32342877765313, -176.61502916214059, 12.507343278686905,
+    -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+  if (x < 0.5) return Math.log(Math.PI / Math.abs(Math.sin(Math.PI * x))) - lgamma(1 - x);
+  x -= 1;
+  let a = c[0];
+  const t = x + g + 0.5;
+  for (let i = 1; i < g + 2; i++) a += c[i] / (x + i);
+  return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(a);
+}
+
+const XLEG = [0.981560634246719250690549090149, 0.904117256370474856678465866119,
+  0.769902674194304687036893833213, 0.587317954286617447296702418941,
+  0.367831498998180193752691536644, 0.125233408511468915472441369464];
+const ALEG = [0.047175336386511827194615961485, 0.106939325995318430960254718194,
+  0.160078328543346226334652529543, 0.203167426723065921749064455810,
+  0.233492536538354808760849898925, 0.249147045813402785000562436043];
+
+function wprob(w, rr, cc) {
+  const nleg = 12, ihalf = 6, C1 = -30, C3 = 60, bb = 8, wlar = 3, wincr1 = 2, wincr2 = 3;
+  const qsqz = w * 0.5;
+  if (qsqz >= bb) return 1;
+  let pr_w = 2 * pnorm(qsqz) - 1;
+  pr_w = pr_w >= 1 ? 1 : Math.pow(pr_w, cc);
+  const wincr = w > wlar ? wincr1 : wincr2;
+  let blb = qsqz;
+  const binc = (bb - qsqz) / wincr;
+  let bub = blb + binc;
+  let einsum = 0;
+  const cc1 = cc - 1;
+  for (let wi = 1; wi <= wincr; wi++) {
+    let elsum = 0;
+    const a = 0.5 * (bub + blb), b = 0.5 * (bub - blb);
+    for (let jj = 1; jj <= nleg; jj++) {
+      let j, xx;
+      if (ihalf < jj) { j = nleg - jj + 1; xx = XLEG[j - 1]; }
+      else { j = jj; xx = -XLEG[j - 1]; }
+      const ac = a + b * xx;
+      const qexpo = ac * ac;
+      if (qexpo > C3) break;
+      const pplus = 2 * pnorm(ac);
+      const pminus = 2 * pnorm(ac - w);
+      let rinsum = pplus * 0.5 - pminus * 0.5;
+      if (rinsum >= Math.exp(C1 / cc1)) {
+        rinsum = ALEG[j - 1] * Math.exp(-0.5 * qexpo) * Math.pow(rinsum, cc1);
+        elsum += rinsum;
+      }
+    }
+    elsum *= (2 * b * cc) / Math.sqrt(2 * Math.PI);
+    einsum += elsum;
+    blb = bub;
+    bub += binc;
+  }
+  pr_w += einsum;
+  if (pr_w <= Math.exp(C1 / rr)) return 0;
+  pr_w = Math.pow(pr_w, rr);
+  return pr_w >= 1 ? 1 : pr_w;
+}
+
+const XLEGQ = [0.989400934991649932596154173450, 0.944575023073232576077988415535,
+  0.865631202387831743880467897712, 0.755404408355003033895101194847,
+  0.617876244402643748446671764049, 0.458016777657227386342419442984,
+  0.281603550779258913230460501460, 0.950125098376374401853193354250e-1];
+const ALEGQ = [0.271524594117540948517805724560e-1, 0.622535239386478928628438369944e-1,
+  0.951585116824927848099251076022e-1, 0.124628971255533872052476282192,
+  0.149595988816576732081501730547, 0.169156519395002538189312079030,
+  0.182603415044923588866763667969, 0.189450610455068496285396723208];
+
+// density of S = sqrt(chi2_df / df)
+function logDensS(s, df) {
+  return (df / 2) * Math.log(df) - (df / 2 - 1) * Math.LN2 - lgamma(df / 2)
+    + (df - 1) * Math.log(s) - df * s * s / 2;
+}
+const GL_X = [-0.9602898564975363, -0.7966664774136267, -0.5255324099163290, -0.1834346424956498,
+  0.1834346424956498, 0.5255324099163290, 0.7966664774136267, 0.9602898564975363];
+const GL_W = [0.1012285362903763, 0.2223810344533745, 0.3137066458778873, 0.3626837833783620,
+  0.3626837833783620, 0.3137066458778873, 0.2223810344533745, 0.1012285362903763];
+
+// P(Q <= q) for k groups and df error degrees of freedom
+function ptukey(q, k, df) {
+  if (q <= 0) return 0;
+  if (!isFinite(df) || df > 25000) return wprob(q, 1, k);
+  const f = s => s <= 0 ? 0 : wprob(q * s, 1, k) * Math.exp(logDensS(s, df));
+  const gl = (a, b) => {
+    const m = (a + b) / 2, h = (b - a) / 2;
+    let t = 0;
+    for (let i = 0; i < 8; i++) t += GL_W[i] * f(m + h * GL_X[i]);
+    return t * h;
+  };
+  const adapt = (a, b, whole, tol, depth) => {
+    const m = (a + b) / 2;
+    const L = gl(a, m), R = gl(m, b);
+    if (depth > 30 || Math.abs(L + R - whole) < tol) return L + R;
+    return adapt(a, m, L, tol / 2, depth + 1) + adapt(m, b, R, tol / 2, depth + 1);
+  };
+  // integrate S over [0, smax], split into pieces so sharp changes are caught
+  const smax = 1 + 10 / Math.sqrt(df) + (df < 3 ? 20 : 0);
+  const cuts = [0];
+  // place extra cut points where W-probability changes fast (around s ~ 1/q .. 8/q)
+  for (const c of [0.25, 0.5, 1, 2, 4, 8, 16]) { const s = c / q; if (s < smax) cuts.push(s); }
+  cuts.push(0.5, 1, 1.5, 2, 3, 5, smax);
+  const pts = [...new Set(cuts.filter(x => x <= smax))].sort((a, b) => a - b);
+  let ans = 0;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i], b = pts[i + 1];
+    ans += adapt(a, b, gl(a, b), 1e-11, 0);
+  }
+  return Math.min(1, Math.max(0, ans));
+}
+
+// critical value: q such that P(Q > q) = alpha
+function qtukey(alpha, k, df) {
+  const p = 1 - alpha;
+  let lo = 0, hi = 2;
+  while (ptukey(hi, k, df) < p) { lo = hi; hi *= 2; if (hi > 1e4) break; }
+  for (let i = 0; i < 70; i++) {
+    const mid = 0.5 * (lo + hi);
+    if (ptukey(mid, k, df) < p) lo = mid; else hi = mid;
+    if (hi - lo < 1e-9) break;
+  }
+  return 0.5 * (lo + hi);
+}
+
+{
+const $ = id => document.getElementById(id);
+let mode = 'crit', timer = null, last = null;
+
+const fmtQ = q => q >= 100 ? q.toFixed(1) : q.toFixed(3);
+const fmtP = p => p < 0.0001 ? '< 0.0001' : p.toFixed(4);
+const fmtA = a => String(+a);
+const dfText = df => isFinite(df) ? String(+df) : '∞';
+const dfR = df => isFinite(df) ? String(+df) : 'Inf';
+
+function read(){
+  const k = Number($('k').value), inf = $('inf').checked;
+  const df = inf ? Infinity : Number($('df').value);
+  const a = Number($('alpha').value), qo = Number($('qobs').value);
+  if (!Number.isInteger(k) || k < 2 || k > 100) return {err:'Number of groups must be a whole number from 2 to 100.'};
+  if (!inf && (!(df >= 1) || df > 1e6)) return {err:'Error df must be 1 or more.'};
+  if (mode === 'crit' && !(a > 0 && a < 0.5)) return {err:'α must be between 0 and 0.5, for example 0.05.'};
+  if (mode === 'p' && !(qo > 0)) return {err:"Your pair's q must be a positive number."};
+  return {k, df, a, qo};
+}
+
+function update(){
+  const v = read();
+  $('err').textContent = v.err || '';
+  if (v.err) return;
+  $('out').classList.add('busy');
+  setTimeout(() => {
+    const {k, df, a, qo} = v;
+    let cut, area;
+    if (mode === 'crit') {
+      cut = qtukey(a, k, df); area = a;
+      $('big-label').textContent = 'q cutoff';
+      $('big').className = 'cr';
+      $('big').textContent = fmtQ(cut);
+      $('say').innerHTML = `With <b>${k}</b> groups and <b>${dfText(df)}</b> error df, two group averages differ significantly at α<sub>EW</sub> = <b>${fmtA(a)}</b> when their q is larger than <span class="cr">${fmtQ(cut)}</span>. The red area under the curve is ${fmtA(a)}.`;
+      $('rc').textContent = `qtukey(${+(1 - a).toFixed(6)}, nmeans = ${k}, df = ${dfR(df)})`;
+    } else {
+      cut = qo; area = Math.max(0, 1 - ptukey(qo, k, df));
+      $('big-label').textContent = 'Tukey p-value';
+      $('big').className = 'cg';
+      $('big').textContent = fmtP(area);
+      $('say').innerHTML = `If all ${k} group means were truly equal, a pair's q of <span class="cc">${+qo}</span> or larger would happen with probability <span class="cg">${fmtP(area)}</span>, counting every pair. This is the Tukey p-value, the "p adj" column in R's TukeyHSD output.`;
+      $('rc').textContent = `ptukey(${+qo}, nmeans = ${k}, df = ${dfR(df)}, lower.tail = FALSE)`;
+    }
+    last = {k, df, cut, area};
+    draw();
+    $('out').classList.remove('busy');
+  }, 20);
+}
+function schedule(){ clearTimeout(timer); timer = setTimeout(update, 250); }
+
+const cache = new Map();
+function curve(k, df, xmax){
+  const key = k + '|' + df + '|' + xmax.toFixed(4);
+  if (cache.has(key)) return cache.get(key);
+  const N = 140, h = xmax / N, F = [];
+  for (let i = 0; i <= N; i++) F.push(ptukey(i * h, k, df));
+  const pts = [[0, 0]];
+  for (let i = 0; i < N; i++) pts.push([(i + 0.5) * h, Math.max(0, (F[i + 1] - F[i]) / h)]);
+  if (cache.size > 40) cache.clear();
+  cache.set(key, pts);
+  return pts;
+}
+
+function draw(){
+  if (!last) return;
+  const svg = $('chart'), W = svg.clientWidth || 600, H = 310;
+  const {k, df, cut, area} = last;
+  const xmax = Math.max(qtukey(0.005, k, df), cut * 1.25);
+  const pts = curve(k, df, xmax);
+  const ymax = Math.max(...pts.map(p => p[1])) * 1.15;
+  const L = 16, R = 16, T = 40, B = 44;
+  const X = x => L + (x / xmax) * (W - L - R), Y = y => T + (1 - y / ymax) * (H - T - B);
+  const line = pts.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join('');
+  let yc = 0;
+  for (let i = 1; i < pts.length; i++) if (pts[i][0] >= cut) { const [x0,y0] = pts[i-1], [x1,y1] = pts[i]; yc = y0 + (y1 - y0) * (cut - x0) / (x1 - x0); break; }
+  const tail = pts.filter(p => p[0] >= cut);
+  const shade = cut < xmax ? `M${X(cut)} ${Y(0)}L${X(cut)} ${Y(yc)}` + tail.map(p => `L${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join('') + `L${X(xmax)} ${Y(0)}Z` : '';
+  const step = xmax <= 8 ? 1 : xmax <= 16 ? 2 : xmax <= 40 ? 5 : xmax <= 80 ? 10 : 25;
+  let ticks = '';
+  for (let t = 0; t <= xmax + 1e-9; t += step) ticks += `<line x1="${X(t)}" x2="${X(t)}" y1="${Y(0)}" y2="${Y(0)+6}" stroke="var(--mute)"/><text x="${X(t)}" y="${Y(0)+22}" text-anchor="middle" font-size="13" fill="var(--mute)">${t}</text>`;
+  const crit = mode === 'crit';
+  const lc = crit ? 'var(--red)' : 'var(--cyan)', fc = crit ? 'var(--redfill)' : 'var(--greenfill)', ac = crit ? 'var(--red)' : 'var(--green)';
+  const lx = X(cut), right = lx > W - 200;
+  const tx = right ? lx - 10 : lx + 10, anc = right ? 'end' : 'start';
+  const qTxt = crit ? `q cutoff = ${fmtQ(cut)}` : `your q = ${+cut}`;
+  const aTxt = crit ? `red area = α = ${fmtA(area)}` : `green area = p-value = ${fmtP(area)}`;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = `
+    <path d="${shade}" fill="${fc}"/>
+    <path d="${line}" fill="none" stroke="var(--navyink)" stroke-width="3" stroke-linejoin="round"/>
+    <line x1="${L}" x2="${W-R}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--mute)"/>
+    ${ticks}
+    <line x1="${lx}" x2="${lx}" y1="${T-10}" y2="${Y(0)}" stroke="${lc}" stroke-width="3" stroke-dasharray="${crit ? '7 5' : ''}"/>
+    <text x="${tx}" y="${T}" text-anchor="${anc}" font-size="15" font-weight="700" fill="${lc}">${qTxt}</text>
+    <text x="${tx}" y="${T+20}" text-anchor="${anc}" font-size="14" font-weight="700" fill="${ac}">${aTxt}</text>
+    <text x="${(L+W-R)/2}" y="${H-2}" text-anchor="middle" font-size="13" fill="var(--mute)">q (gap between group averages ÷ standard error)</text>`;
+  // keep both labels inside the chart
+  const labs = [...svg.querySelectorAll('text')].slice(-3, -1);
+  let len = 0;
+  try { len = Math.max(...labs.map(t => t.getComputedTextLength())); } catch { len = 190; }
+  let x, a;
+  if (lx + 10 + len <= W - R) { x = lx + 10; a = 'start'; }
+  else if (lx - 10 - len >= L) { x = lx - 10; a = 'end'; }
+  else { x = W - R; a = 'end'; labs.forEach((t, i) => t.setAttribute('y', 16 + i * 20)); }
+  labs.forEach(t => { t.setAttribute('x', x); t.setAttribute('text-anchor', a); });
+}
+
+function setMode(m){
+  mode = m;
+  $('tab-crit').setAttribute('aria-selected', m === 'crit');
+  $('tab-p').setAttribute('aria-selected', m === 'p');
+  $('alpha-box').hidden = m !== 'crit';
+  $('q-box').hidden = m !== 'p';
+  update();
+}
+function markChips(){
+  const a = Number($('alpha').value);
+  document.querySelectorAll('#chips button').forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.a) === a));
+}
+function syncInf(){ $('df').disabled = $('inf').checked; }
+
+$('tab-crit').addEventListener('click', () => setMode('crit'));
+$('tab-p').addEventListener('click', () => setMode('p'));
+$('chips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $('alpha').value = b.dataset.a; markChips(); update(); });
+$('pairs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $('k').value = 3; $('df').value = 27; $('inf').checked = false; syncInf(); $('qobs').value = b.dataset.q; update(); });
+$('ex').addEventListener('click', () => { $('k').value = 3; $('df').value = 27; $('inf').checked = false; syncInf(); if (mode === 'crit') { $('alpha').value = '0.05'; markChips(); } update(); });
+$('inf').addEventListener('change', () => { syncInf(); update(); });
+$('form').addEventListener('input', () => { markChips(); schedule(); });
+$('form').addEventListener('submit', e => { e.preventDefault(); update(); });
+$('copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('rc').textContent); $('copy').textContent = 'Copied'; }
+  catch { $('copy').textContent = 'Select the code to copy'; }
+  setTimeout(() => $('copy').textContent = 'Copy', 1600);
+});
+const ro = new ResizeObserver(() => draw()); ro.observe($('chart'));
+syncInf();
+markChips();
+update();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

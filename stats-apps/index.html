@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Interactive statistics apps</title>
-<meta name="claude:search" content="A home page of free interactive statistics teaching apps for an introductory business statistics course. Cards link to apps on confidence intervals, sums of squares in regression, interaction terms, an independent t test lab and a one-way ANOVA lab. Each card has a small drawing, topic tags and a short description.">
-<meta name="description" content="Free, open interactive apps for teaching introductory business statistics: confidence intervals, regression sums of squares and more. Each app runs in the browser with no sign-in, and some come with a student activity.">
+<meta name="claude:search" content="A home page of free interactive statistics teaching apps for an introductory business statistics course. Cards link to apps on confidence intervals, sums of squares in regression, interaction terms, where a p-value comes from, an independent t test lab, a one-way ANOVA lab and a studentized range (q) calculator for Tukey's test. Each card has a small drawing, topic tags and a short description.">
+<meta name="description" content="Free, open interactive apps for teaching introductory business statistics: confidence intervals, p-values, regression sums of squares and more. Each app runs in the browser with no sign-in, and some come with a student activity.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -73,7 +73,7 @@ footer a{color:inherit}
    3. "activity" is optional: the name of a student activity page
       inside the app's folder, or leave it as "".
    4. "picture" picks the card drawing: "intervals", "regression",
-      "bell", "bars", "interaction", "twogroups" or "anova".
+      "bell", "bars", "interaction", "twogroups", "anova", "pvalue" or "qrange".
    ================================================================ */
 const APPS = [
   {
@@ -105,6 +105,15 @@ const APPS = [
   },
   {
     topic: "Hypothesis testing",
+    title: "Where does a p-value come from?",
+    folder: "p-value",
+    activity: "",
+    picture: "pvalue",
+    tags: ["p-values", "hypothesis testing", "one-, two-tailed tests"],
+    text: "A coffee shop's sign claims a 4-minute average wait. Pretend the sign is right, take pretend samples (watch one drawn step by step), and count how many are as far off as the manager's sample or farther: that share is the p-value. Compare lower-, upper- and two-tailed tests, then decide with α."
+  },
+  {
+    topic: "Hypothesis testing",
     title: "The independent t test lab: two groups, two spreads",
     folder: "independent-t-test",
     activity: "activity.html",
@@ -120,6 +129,15 @@ const APPS = [
     picture: "anova",
     tags: ["one-way ANOVA", "F test", "experimentwise error"],
     text: "Set three to five groups' averages, spreads and sizes. Watch the gaps between group averages (MSTR) and the spread inside the groups (MSE) form F and the ANOVA table, see why many t tests inflate the experimentwise error rate, and build the distribution of F."
+  },
+  {
+    topic: "Hypothesis testing",
+    title: "Studentized range (q) calculator",
+    folder: "studentized-range",
+    activity: "",
+    picture: "qrange",
+    tags: ["Tukey's HSD", "studentized range", "experimentwise error"],
+    text: "Find the q cutoff for Tukey's test from the number of groups, the error df and the experimentwise alpha (no printed q table needed), or the Tukey p-value for a pair's q. A shaded curve shows the area, with a worked sneaker-brand example."
   }
 ];
 
@@ -138,6 +156,10 @@ const PICS = {
   anova: () => { const rows=[[60,"#00897B",[34,48,57,66,79]],[100,"#8D5524",[120,134,146,155,170]],[140,"#C98F00",[72,88,97,110,121]]]; let g="";
     rows.forEach(([y,c,xs])=>{xs.forEach(x=>{g+=`<circle cx="${x+40}" cy="${y-12}" r="6" fill="${c}"/>`;}); const m=xs.reduce((a,b)=>a+b,0)/xs.length+40; g+=`<line x1="${m}" x2="${m}" y1="${y-26}" y2="${y+2}" stroke="${c}" stroke-width="4"/><line x1="160" x2="${m}" y1="${y-24}" y2="${y-24}" stroke="#0098c9" stroke-width="3"/>`;});
     return g+`<line x1="160" x2="160" y1="10" y2="138" stroke="currentColor" stroke-width="2" stroke-dasharray="5 4"/>`; },
+  pvalue: () => { const h=[6,12,22,36,52,66,74,66,52,36,22,12,6]; let g="";
+    h.forEach((v,i)=>{const x=50+i*17.5; g+=`<rect x="${x}" y="${128-v}" width="14" height="${v}" fill="${i>=10?'#A52A2A':'#AEEFF9'}" stroke="#212121" stroke-width="1"/>`;});
+    return g+`<line x1="${50+6*17.5+7}" x2="${50+6*17.5+7}" y1="18" y2="130" stroke="currentColor" stroke-width="2.5" stroke-dasharray="6 4"/><line x1="223" x2="223" y1="18" y2="130" stroke="#0098c9" stroke-width="4"/><line x1="40" x2="290" y1="129" y2="129" stroke="currentColor" stroke-width="1.5"/>`; },
+  qrange: () => { let d=""; for(let i=0;i<=60;i++){const x=i/60*6, y=x*x*Math.exp(-x*x/2.6); d+=(i?" L":"M")+(40+x*42).toFixed(1)+" "+(130-y*72).toFixed(1);} const cx=40+2.7*42; let t=`M${cx} 130`; for(let i=0;i<=40;i++){const x=2.7+i/40*3.3, y=x*x*Math.exp(-x*x/2.6); t+=` L${(40+x*42).toFixed(1)} ${(130-y*72).toFixed(1)}`;} return `<path d="${t} L292 130 Z" fill="#b1252c" opacity=".3"/><path d="${d}" fill="none" stroke="currentColor" stroke-width="3"/><line x1="${cx}" x2="${cx}" y1="18" y2="130" stroke="#b1252c" stroke-width="3" stroke-dasharray="7 5"/><line x1="30" x2="295" y1="130" y2="130" stroke="currentColor" stroke-width="1.5"/>`; },
   bell: () => { let d="M20 130"; for(let x=-3;x<=3.001;x+=0.1){d+=` L${160+x*45} ${130-100*Math.exp(-x*x/2)}`;} return `<path d="${d} L295 130 Z" fill="#0098c9" opacity=".25"/><path d="${d.replace('M20 130 L','M')}" fill="none" stroke="currentColor" stroke-width="2.5"/>`; },
   bars: () => { const h=[30,60,95,110,80,45,20]; return h.map((v,i)=>`<rect x="${45+i*34}" y="${130-v}" width="28" height="${v}" fill="#0098c9" opacity="${.55+i*.05}"/>`).join(""); }
 };
