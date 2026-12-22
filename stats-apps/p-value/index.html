@@ -49,7 +49,7 @@ nav button[aria-pressed=true] b{background:#fff;color:var(--navy)}
 <header class="wrap">
   <span class="tag">Hypothesis testing · p-values</span>
   <h1>Where does a p-value come from?</h1>
-  <p>A coffee shop claims an average drive-thru wait. Pretend the claim is true, take lots of pretend samples, and count how often luck alone gives a result as far off as ours. Six short steps.</p>
+  <p>A coffee shop says its average drive-thru wait is 4 minutes. A manager measures 25 orders and gets a longer average. Could that be just chance? Six short steps show how a p-value answers this.</p>
   <div class="links"><a href="../index.html">All apps</a></div>
   <nav id="nav" aria-label="Steps"></nav>
 </header>
@@ -66,7 +66,7 @@ main.full{grid-template-columns:minmax(0,1fr)}
 .txt .row{margin:4px 0 20px}
 .choice{margin:4px 0 20px}
 #vis .row{margin-top:20px}
-#resetAvg:disabled{opacity:.45;cursor:default}
+#resetAvg:disabled,#showP5:disabled{opacity:.45;cursor:default}
 #vis .row[hidden]{display:none}
 .txt [data-tt]{line-height:1.25;padding:8px 10px}.txt [data-tt] small{font-weight:400;font-size:13px;opacity:.85}
 .tk{font-size:15px;font-weight:700;margin:20px 0 8px}
@@ -79,6 +79,7 @@ main.full{grid-template-columns:minmax(0,1fr)}
 .terms li{padding:8px 0;border-top:1px solid var(--line)}
 .terms li:last-child{border-bottom:1px solid var(--line)}
 .terms b{display:inline-block;min-width:96px}
+.xbar{display:inline-block;border-top:1.6px solid currentColor;line-height:.9;padding:0 1px}
 .choice{display:grid;gap:10px}
 .choice button{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 12px;text-align:left;padding:10px 14px}
 .choice button small{grid-column:1;font-weight:400;font-size:14px;opacity:.85}
@@ -97,6 +98,9 @@ summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:
 .takes button:disabled{opacity:.45;cursor:default}
 .tally{margin-top:24px;font-size:17px;line-height:1.5}.tally .big{display:block;margin-bottom:4px}
 .tally .big{font-size:clamp(24px,3vw,32px);font-weight:700;line-height:1.2}
+.two-exp{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:0 0 14px}
+.two-exp div{background:var(--soft);border-radius:10px;padding:10px 12px;font-size:15px;line-height:1.5}
+.two-exp b{display:block;margin-bottom:4px}
 .exact{display:block;margin-top:10px;padding:8px 12px;border-left:4px solid var(--p);background:var(--soft);border-radius:6px}
 .chk{display:flex;align-items:center;gap:10px;min-height:40px;font-size:15px;margin-top:20px}
 .chk input{width:22px;height:22px}
@@ -163,11 +167,12 @@ footer{border-top:1px solid var(--line);padding:20px 20px 30px;font-size:14px;co
 
 <template id="t1">
   <h2>The question</h2>
-  <p>A coffee shop's drive-thru sign says the average wait is <b><span class="tM">4</span> minutes</b>. The manager times <span class="tN">25</span> random orders and gets an average of <b class="x"><span class="tX">4.60</span> minutes</b>.</p>
-  <p>Is the sign wrong? Not necessarily. Every group of <span class="tN">25</span> orders gives a different average, <b>just by luck</b>.</p>
-  <p>So the real question is: <b>is <span class="tX">4.60</span> too far from <span class="tM">4</span> to be just luck?</b></p>
-  <p>The manager has only <b>one</b> sample. The p-value answers a "what if" question about it: <b>if the sign were right and we could time <span class="tN">25</span> orders over and over, how often would the average come out as far off as <span class="tX">4.60</span>, or farther?</b></p>
-  <p class="lbl">What does the manager suspect?</p>
+  <p>A coffee shop has a sign at its drive-thru: the average wait is <b><span class="tM">4</span> minutes</b>.</p>
+  <p>The manager measures how long <span class="tN">25</span> randomly chosen orders take. The average of these <span class="tN">25</span> waits is <b class="x"><span class="tX">4.60</span> minutes</b>.</p>
+  <p>Does this mean the sign is wrong? Not always. If she measured <span class="tN">25</span> other orders, she would get a different average. Averages change from sample to sample <b>just by chance</b>.</p>
+  <p>So the question is: <b>is <span class="tX">4.60</span> minutes too far from <span class="tM">4</span> minutes to be just chance?</b></p>
+  <p>The manager has only <b>one</b> sample. The p‑value helps by asking: <b>if the average wait really is <span class="tM">4</span> minutes, and we measured <span class="tN">25</span> orders again and again, how often would we get an average as far from <span class="tM">4</span> as <span class="tX">4.60</span>, or even farther?</b></p>
+  <p class="lbl">What does the manager think?</p>
   <div class="row" role="group" aria-label="Type of test">
     <button data-tt="left">Shorter<br><small>lower-tailed</small></button>
     <button data-tt="right">Longer<br><small>upper-tailed</small></button>
@@ -175,10 +180,11 @@ footer{border-top:1px solid var(--line);padding:20px 20px 30px;font-size:14px;co
   </div>
   <p class="lbl">In statistics terms</p>
   <ul class="terms">
-    <li><b>H<sub>0</sub>: μ = <span class="tM">4</span></b> what we assume: the sign is right</li>
+    <li><b id="h0T"></b> <span id="h0W"></span></li>
     <li><b id="haT"></b> <span id="haW"></span></li>
-    <li><b>x̄ = <span class="tX">4.60</span></b> our evidence, from n = <span class="tN">25</span> orders</li>
+    <li><b><span class="xbar" aria-label="x bar">x</span> = <span class="tX">4.60</span></b> the manager's average, from n = <span class="tN">25</span> orders</li>
   </ul>
+  <p class="note">H<sub>0</sub> and H<sub>a</sub> do not overlap, and together they cover every possible average wait. So exactly one of them is true.</p>
   <details>
     <summary>Change the numbers</summary>
     <div class="fld"><label for="mu0">Average wait on the sign</label><input id="mu0" type="number" step="0.1" value="4"></div>
@@ -189,37 +195,49 @@ footer{border-top:1px solid var(--line);padding:20px 20px 30px;font-size:14px;co
   </details>
 </template>
 <template id="t2">
-  <h2>Pretend the sign is right</h2>
-  <p>In real life we can't repeat the manager's sample over and over. But a computer can act out the "what if": it pretends to be a shop where the average wait really <b>is</b> <span class="tM">4</span> minutes.</p>
-  <p>Time <span class="tN">25</span> orders there and find their average. That is one <b>pretend sample</b>, shown as one dot.</p>
-  <p>Take lots of pretend samples. Most dots pile up near <span class="tM">4</span>, but some land farther away, just by luck.</p>
+  <h2>Pretend the average really is <span class="tM">4</span> minutes</h2>
+  <p>In real life, we cannot repeat the manager's sample many times. A computer can. It pretends to be a shop where the average wait really <b>is</b> <span class="tM">4</span> minutes.</p>
+  <p id="edge"></p>
+  <p>The computer measures <span class="tN">25</span> orders in this pretend shop and finds their average. That is one <b>pretend sample</b>. It shows as one dot on the chart.</p>
+  <p>Take many pretend samples. Most dots land near <span class="tM">4</span> minutes. A few land far from <span class="tM">4</span>, just by chance.</p>
 </template>
 <template id="t3">
-  <h2>Count the ones as far off as ours</h2>
+  <h2>Count the dots as far from <span class="tM">4</span> as ours</h2>
   <p id="cnt"></p>
-  <p>The <span class="p">p-value</span> is the share of dark red dots we would get with <b>endless</b> pretend samples: how often luck alone gives a result as far off as ours, or farther, if the sign were right.</p>
-  <p><b>A few pretend samples are not enough.</b> With only a few, the share of dark red dots jumps around. Take thousands and it settles down at the p-value. Press "p-value" under the chart to see the number it settles at.</p>
-  <p class="note">In real life nobody takes pretend samples: the p-value is worked out from the one real sample with a formula. The pretend samples show what that number means.</p>
+  <p id="pdef"></p>
+  <p><b>A few pretend samples are not enough.</b> With only a few, the share of dark red dots jumps up and down. With thousands, it settles at the p-value. Press "p-value" under the chart to see it.</p>
+  <p class="note">In real life, no one takes pretend samples. The p-value is calculated from the one real sample with a formula. The pretend samples show what that number means.</p>
   <p class="lbl"><label for="avgR">Try a different sample average: <span class="x" id="avgOut"></span></label></p>
   <input id="avgR" type="range" step="0.01" style="margin-bottom:8px">
   <button id="resetAvg" type="button" style="margin-top:6px"></button>
 </template>
 <template id="t4">
   <h2>Type of test</h2>
-  <p>Which dots count depends on what the manager suspects. <b>Same data, different question, different p-value.</b></p>
+  <p>Which dots count depends on what the manager thinks. <b>Same data, different question, different p-value.</b></p>
   <div class="choice" id="choice"></div>
   <p id="tailWhy"></p>
 </template>
 <template id="t5">
   <h2>Making a decision</h2>
-  <p>Before looking at the data, we choose <b>α</b>: how rare a result must be before we stop blaming luck.</p>
+  <p>Before looking at the data, we choose <b>α</b> (alpha). α tells us how rare a result must be before we stop saying "it was just chance".</p>
   <div class="row" role="group" aria-label="Significance level">
     <button data-al="0.01">α = 0.01</button><button data-al="0.05">α = 0.05</button><button data-al="0.10">α = 0.10</button>
   </div>
   <p id="cutT"></p>
+  <button id="showP5" type="button" aria-pressed="false" style="margin:0 0 16px"></button>
   <p id="decT"></p>
+  <div id="whyBox" hidden>
+    <p class="lbl">Why does a small p-value mean we reject H<sub>0</sub>?</p>
+    <p id="whyIntro"></p>
+    <div class="two-exp">
+      <div><b>Explanation 1: H<sub>0</sub> is true, and it was just chance.</b><span id="why1"></span></div>
+      <div><b>Explanation 2: H<sub>0</sub> is false.</b><span id="why2"></span></div>
+    </div>
+    <p id="whyEnd"></p>
+    <p class="note">This is like a court case: we assume the person is innocent (H<sub>0</sub>) unless the evidence would be very unlikely for an innocent person.</p>
+  </div>
   <label class="chk"><input id="showCurve" type="checkbox"> <span>Show the smooth curve</span></label>
-  <p class="note" id="curveT">With endless pretend samples, the dots take the shape of a smooth curve. That curve is what the formula uses to get the p-value from one sample.</p>
+  <p class="note" id="curveT">With endless pretend samples, the dots form a smooth curve. The formula uses this curve to calculate the p-value from one sample.</p>
 </template>
 <template id="t6">
   <h2>Check yourself</h2>
@@ -247,9 +265,10 @@ const se=()=>sig()/Math.sqrt(nn()),z=()=>(xb()-mu())/se();
 const pOf=(tl=S.tail)=>{const c=ncdf(z());return tl=='right'?1-c:tl=='left'?c:Math.min(1,2*Math.min(c,1-c))};
 const fp=p=>p<0.0001?'< 0.0001':p.toFixed(4);
 const mn=v=>v.toFixed(2);
+const outOf=p=>p>=0.01?`about ${Math.round(p*100)} out of every 100`:p>=0.001?`about ${Math.round(p*1000)} out of every 1,000`:'fewer than 1 out of every 1,000';
 const inN=p=>p>=0.1?`about ${Math.round(p*10)} in 10`:p>=0.01?`about ${Math.round(p*100)} in 100`:p>=0.001?`about ${Math.round(p*1000)} in 1,000`:'fewer than 1 in 1,000';
 const ext=(v,tl=S.tail)=>tl=='right'?v>=xb():tl=='left'?v<=xb():Math.abs(v-mu())>=Math.abs(xb()-mu());
-function cond(tl=S.tail){const m=mu(),x=xb(),d=Math.abs(x-m);return tl=='right'?`${mn(x)} minutes or longer`:tl=='left'?`${mn(x)} minutes or shorter`:`${mn(m-d)} or shorter, or ${mn(m+d)} or longer`}
+function cond(tl=S.tail){const m=mu(),x=xb(),d=Math.abs(x-m);return tl=='right'?`${mn(x)} minutes or more`:tl=='left'?`${mn(x)} minutes or less`:`${mn(m-d)} minutes or less, or ${mn(m+d)} minutes or more`}
 
 /* ---------- pretend samples ---------- */
 function one(){const n=nn(),m=mu(),s=sig(),a=[];let t=0;for(let i=0;i<n;i++){const v=m+s*rn();a.push(v);t+=v}S.last={vals:a,avg:t/n};return t/n}
@@ -305,12 +324,14 @@ function draw(){
     const ax=XA(S.last.avg);o+=`<path d="M${ax},${rowY+11} l-7,12 h14z" fill="var(--xb)"/><text x="${cl(ax,100)}" y="${rowY+42}" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)">this sample's average: ${mn(S.last.avg)} min</text>`}
   else o+=`<text x="${W/2}" y="${rowY-6}" text-anchor="middle" font-size="14" fill="var(--mut)">One pretend sample of ${nn()} orders will show here</text>`;
   /* pile of averages */
-  const [lo,hi]=range(),X=v=>pl+(Math.min(hi,Math.max(lo,v))-lo)/(hi-lo)*(W-pl-pr),bw=e/6,nb=Math.ceil((hi-lo)/bw),bpx=(W-pl-pr)/nb;
-  const B=Array.from({length:nb},()=>[0,0]);for(const v of S.sims){const i=Math.min(nb-1,Math.max(0,Math.floor((v-lo)/bw)));B[i][hl&&ext(v)?0:1]++}
+  const [lo,hi]=range(),X=v=>pl+(Math.min(hi,Math.max(lo,v))-lo)/(hi-lo)*(W-pl-pr);
+  /* bin edges fall exactly on our average (and, two-tailed, on the point just as far on the other side), so no bar is split by the cut */
+  const d0=Math.abs(x-m),kk=Math.round(d0/(e/6)),bw=kk>=1?d0/kk:e/6,anc=kk>=1?m:x,b0=anc-Math.ceil((anc-lo)/bw+1e-9)*bw,nb=Math.ceil((hi-b0)/bw),bpx=bw/(hi-lo)*(W-pl-pr),bx=i=>pl+(b0+i*bw-lo)/(hi-lo)*(W-pl-pr),bin=v=>Math.min(nb-1,Math.max(0,Math.floor((v-b0)/bw+1e-9)));
+  const B=Array.from({length:nb},()=>[0,0]);for(const v of S.sims){B[bin(v)][hl&&ext(v)?0:1]++}
   const N=S.sims.length,curve=S.step==5&&$('showCurve')?.checked;
   const mx=Math.max(1,...B.map(b=>b[0]+b[1]),curve?N*bw*npdf(0)/e:0)*1.05,r=Math.min(bpx/2*0.92,(base-top)/(2*mx)),u=(base-top)/mx;
-  if(r>=1.6)B.forEach((b,i)=>{const cx=pl+(i+.5)*bpx;for(let j=0;j<b[0]+b[1];j++)o+=`<circle cx="${cx.toFixed(1)}" cy="${(base-r-2*r*j).toFixed(1)}" r="${(r*.9).toFixed(2)}" fill="${j<b[0]?'var(--p)':'var(--dot)'}"${r>=3?' stroke="var(--ink)" stroke-width=".7"':''}/>`});
-  else B.forEach((b,i)=>{const xx=pl+i*bpx+.5,w=Math.max(1,bpx-1);if(b[1])o+=`<rect x="${xx}" y="${base-u*(b[0]+b[1])}" width="${w}" height="${u*b[1]}" fill="var(--dot)" stroke="var(--ink)" stroke-width=".5"/>`;if(b[0])o+=`<rect x="${xx}" y="${base-u*b[0]}" width="${w}" height="${u*b[0]}" fill="var(--p)"/>`});
+  if(r>=1.6)B.forEach((b,i)=>{const cx=Math.min(W-pr-r,Math.max(pl+r,bx(i)+bpx/2));for(let j=0;j<b[0]+b[1];j++)o+=`<circle cx="${cx.toFixed(1)}" cy="${(base-r-2*r*j).toFixed(1)}" r="${(r*.9).toFixed(2)}" fill="${j<b[0]?'var(--p)':'var(--dot)'}"${r>=3?' stroke="var(--ink)" stroke-width=".7"':''}/>`});
+  else B.forEach((b,i)=>{const xx=Math.max(pl,bx(i)+.5),w=Math.max(1,Math.min(bx(i)+bpx-.5,W-pr)-xx);if(w<=0)return;if(b[1])o+=`<rect x="${xx}" y="${base-u*(b[0]+b[1])}" width="${w}" height="${u*b[1]}" fill="var(--dot)" stroke="var(--ink)" stroke-width=".5"/>`;if(b[0])o+=`<rect x="${xx}" y="${base-u*b[0]}" width="${w}" height="${u*b[0]}" fill="var(--p)"/>`});
   if(curve){const sc=Math.max(N,1)*bw/e,uu=r>=1.6?2*r:u,Y=v=>base-npdf((v-m)/e)*sc*uu;let cc='';for(let i=0;i<=200;i++){const v=lo+(hi-lo)*i/200;cc+=(i?'L':'M')+X(v).toFixed(1)+','+Y(v).toFixed(1)}o+=`<path d="${cc}" fill="none" stroke="var(--ink)" stroke-width="2.5"/>`}
   o+=`<line x1="${pl}" x2="${W-pr}" y1="${base}" y2="${base}" stroke="var(--ink)" stroke-width="1.5"/>`;
   const st=(hi-lo)>3?.5:(hi-lo)>1.2?.25:.1;
@@ -321,11 +342,11 @@ function draw(){
   if(S.showOurs)ours.forEach((v,i)=>{const px=X(v);o+=`<line x1="${px}" x2="${px}" y1="${base}" y2="${top-24}" stroke="var(--xb)" stroke-width="3"${i?' stroke-dasharray="6 4"':''}/><text x="${cl(px)}" y="${top-30}" text-anchor="middle" font-size="14" font-weight="700" fill="var(--xb)">${i?'just as far '+(x>m?'below':'above')+': '+mn(v):'ours: '+mn(v)}</text>`});
   if(!N)o+=`<text x="${W/2}" y="${(top+base)/2}" text-anchor="middle" font-size="16" fill="var(--mut)">Each pretend sample's average will land here</text>`;
   sv.innerHTML=o;
-  G={XA,YA,aBase,rowY,cl,XB:X,land:v=>{const i=Math.min(nb-1,Math.max(0,Math.floor((v-lo)/bw))),n=B[i][0]+B[i][1];return r>=1.6?base-r-2*r*n:Math.max(top,base-u*n-6)}};
+  G={XA,YA,aBase,rowY,cl,XB:X,land:v=>{const i=bin(v),n=B[i][0]+B[i][1];return r>=1.6?base-r-2*r*n:Math.max(top,base-u*n-6)}};
   const k=S.sims.filter(v=>ext(v)).length;
   const est=k/(N||1),few=N<1000;
   $('tally').innerHTML=!N?'':S.step==2?`<span class="big">${N.toLocaleString()}</span> pretend sample${N>1?'s':''} taken`
-    :`<span class="big p">${k.toLocaleString()} of ${N.toLocaleString()} pretend samples (${(est*100).toFixed(1)}%)</span>were as far off as ours or farther. ${few?`That is not many pretend samples yet, so this share still jumps around. Keep going: the more you take, the closer it gets to the p-value.`:`With this many pretend samples, the share has nearly settled at the p-value.`}${S.showP?`<span class="exact">p-value = <b>${fp(pOf())}</b>: the share we would get with endless pretend samples.</span>`:''}`;
+    :`<span class="big p">${k.toLocaleString()} of ${N.toLocaleString()} pretend samples (${(est*100).toFixed(1)}%)</span>had an average of ${cond()}. ${few?`This is a small number of pretend samples, so the share still jumps up and down. Take more: the share gets closer to the p-value.`:`With this many pretend samples, the share is very close to the p-value.`}${S.showP?`<span class="exact">p-value = <b>${fp(pOf())}</b>: the share you would get with endless pretend samples.</span>`:''}`;
 }
 
 /* ---------- step text that changes ---------- */
@@ -338,11 +359,13 @@ function stepDyn(){
   document.querySelectorAll('.tN').forEach(e=>e.textContent=nn());
   $('sgM').textContent=mu();
   const m=mu(),x=xb(),d=Math.abs(x-m),p=pOf();
-  if(S.step==1){$('haT').innerHTML=`H<sub>a</sub>: μ ${{left:'<',right:'>',two:'≠'}[S.tail]} ${m}`;$('haW').textContent=`what the manager suspects: the wait is ${{left:'shorter',right:'longer',two:'different'}[S.tail]}`}
+  if(S.step==2){const e=$('edge');e.hidden=S.tail=='two';e.innerHTML=S.tail=='right'?`H<sub>0</sub> says the average wait is ${m} minutes <b>or less</b>. The computer uses exactly ${m} minutes, the <b>largest</b> value H<sub>0</sub> allows. If ${mn(x)} is rare when the average is ${m}, it is even more rare when the average is less than ${m}.`:S.tail=='left'?`H<sub>0</sub> says the average wait is ${m} minutes <b>or more</b>. The computer uses exactly ${m} minutes, the <b>smallest</b> value H<sub>0</sub> allows. If the manager's average (${mn(x)}) is rare when the average is ${m}, it is even more rare when the average is more than ${m}.`:''}
+  if(S.step==1){$('h0T').innerHTML=`H<sub>0</sub>: μ ${{left:'≥',right:'≤',two:'='}[S.tail]} ${m}`;$('h0W').textContent=`what we assume: ${{left:`the average wait is ${m} minutes or more`,right:`the average wait is ${m} minutes or less`,two:`the average wait is exactly ${m} minutes`}[S.tail]}`;$('haT').innerHTML=`H<sub>a</sub>: μ ${{left:'<',right:'>',two:'≠'}[S.tail]} ${m}`;$('haW').textContent=`what the manager thinks: the average wait is ${{left:`less than ${m} minutes`,right:`more than ${m} minutes`,two:`different from ${m} minutes`}[S.tail]}`}
   if(S.step==3){
-    $('cnt').innerHTML=S.tail=='right'?`The manager suspects <b>longer</b> waits. So a dot counts if it is as long as ours <b>or longer</b>: <b class="p">${mn(x)} minutes or more</b>. Those dots turn dark red.`
-      :S.tail=='left'?`The manager suspects <b>shorter</b> waits. So a dot counts if it is as short as ours <b>or shorter</b>: <b class="p">${mn(x)} minutes or less</b>. Those dots turn dark red.`
-      :`The manager suspects the wait is <b>different</b>, so either direction counts. A dot counts if it is at least ${mn(d)} minutes from ${m}: <b class="p">${mn(m-d)} or less, or ${mn(m+d)} or more</b>. Those dots turn dark red.`;
+    $('cnt').innerHTML=S.tail=='right'?`The manager thinks the wait is <b>longer</b> than ${m} minutes. So we count the pretend samples with an average of <b class="p">${mn(x)} minutes or more</b> (as long as hers, or longer). These dots turn dark red.`
+      :S.tail=='left'?`The manager thinks the wait is <b>shorter</b> than ${m} minutes. So we count the pretend samples with an average of <b class="p">${mn(x)} minutes or less</b> (as short as hers, or shorter). These dots turn dark red.`
+      :`The manager thinks the wait is <b>different</b> from ${m} minutes, longer or shorter. Her average is ${mn(d)} minutes away from ${m}. So we count the pretend samples that are at least ${mn(d)} minutes away from ${m}, on either side: <b class="p">${mn(m-d)} minutes or less, or ${mn(m+d)} minutes or more</b>. These dots turn dark red.`;
+    $('pdef').innerHTML=`The <span class="p">p-value</span> is the share of dark red dots you would get with <b>endless</b> pretend samples. In words: if the average wait really is ${m} minutes, the p-value tells us how often a sample of ${nn()} orders would have an average of ${cond()}, just by chance.`;
     const r=$('avgR'),e=se();r.min=(m-4.5*e).toFixed(2);r.max=(m+4.5*e).toFixed(2);r.value=x;$('avgOut').textContent=mn(x)+' minutes';const rb=$('resetAvg');rb.textContent=`Back to the manager's sample (${mn(V.real)})`;rb.disabled=Math.abs(x-V.real)<0.005;
   }
   if(S.step==4){
@@ -350,27 +373,38 @@ function stepDyn(){
     $('choice').innerHTML=['left','right','two'].map(t=>`<button data-t="${t}" aria-pressed="${t==S.tail}"><span>${TNAME[t]}</span><small>Counts ${cond(t)}${N?`<br>${(est(t)*100).toFixed(1)}% of your pretend samples`:''}</small><span class="pv">${N&&S.showP?'p = '+fp(pOf(t)):'p = ?'}</span></button>`).join('');
     document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>setTail(b.dataset.t));
     const up=x>m,same=S.tail=='two'?null:(S.tail=='right')===up;
-    $('tailWhy').innerHTML=!N?'Take pretend samples (buttons beside the chart) to see how many count for each test.':!S.showP?'Press "p-value" under the chart to see each test\'s p-value.<br>':'';$('tailWhy').innerHTML+=!N?'':Math.abs(x-m)<0.005?'Our average equals the sign, so every p-value is large.'
-      :S.tail=='two'?`Two-tailed counts dots on <b>both sides</b>, so its p-value is <b>double</b> the one-tailed p-value.`
-      :same?`Our average is ${up?'above':'below'} ${m}, the direction the manager suspects, so only a few dots count.`
-      :`Our average is ${up?'above':'below'} ${m}, the <b>opposite</b> of what this test asks about. Almost every dot counts, so the p-value is large.`;
+    $('tailWhy').innerHTML=!N?'Take pretend samples (buttons under the chart) to see how many dots count for each test.':!S.showP?'Press "p-value" under the chart to see each test\'s p-value.<br>':'';$('tailWhy').innerHTML+=!N?'':Math.abs(x-m)<0.005?`The manager's average is exactly ${m}, so every p-value is large.`
+      :S.tail=='two'?`Two-tailed counts dots on <b>both sides</b> of ${m}, so its p-value is <b>twice as big</b> as the one-tailed p-value.`
+      :same?`The manager's average (${mn(x)}) is ${up?'above':'below'} ${m}. This test also looks ${up?'above':'below'} ${m}, so only a few dots count and the p-value is small.`
+      :`The manager's average (${mn(x)}) is ${up?'above':'below'} ${m}, but this test looks for a wait ${up?'below':'above'} ${m}. Almost every dot counts, so the p-value is large.`;
   }
   if(S.step==5){
     document.querySelectorAll('[data-al]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.al==S.alpha));
     const N=S.sims.length,pp=N?S.sims.filter(v=>ext(v)).length/N:0,rej=pp<=S.alpha,rejX=p<=S.alpha;
-    $('cutT').innerHTML=`With <span class="cr">α = ${S.alpha.toFixed(2)}</span>, a result that luck alone would give ${inN(S.alpha)} times or less counts as <b>too rare to blame on luck</b>. The rule is simple: if the p-value is α or smaller, we reject H<sub>0</sub>.`;
-    $('decT').innerHTML=!N?'To decide, we need the p-value. Take pretend samples first (buttons beside the chart), then press "p-value".':!S.showP?`${pp<0?'':''}${(pp*100).toFixed(1)}% of your ${N.toLocaleString()} pretend samples were as far off as ours or farther. Press <b>"p-value"</b> under the chart to see the p-value and make the decision.`:`The p-value is <b class="p">${fp(p)}</b>${N>=1000?` (your ${N.toLocaleString()} pretend samples give a share of ${(pp*100).toFixed(1)}%, close to it)`:''}. It is ${rejX?'<b>smaller than or equal to</b>':'<b>bigger than</b>'} α = ${S.alpha.toFixed(2)}, so we <b class="${rejX?'cr':'cb'}">${rejX?'reject H₀':'fail to reject H₀'}</b>. ${rejX?'A result like ours would be too rare if the sign were right, so the data give evidence the sign is wrong.':'A result like ours could easily happen by luck if the sign were right. The data are not strong enough to say the sign is wrong, but that does not prove the sign is right.'}`;
+    $('cutT').innerHTML=`With <span class="cr">α = ${S.alpha.toFixed(2)}</span>, a result that happens ${outOf(S.alpha).replace('about ','')} times or less is <b>too rare to be just chance</b>. The rule: if the p-value is α or smaller, we reject H<sub>0</sub>.`;
+    const ha={right:`more than ${m} minutes`,left:`less than ${m} minutes`,two:`not ${m} minutes`}[S.tail];
+    const b5=$('showP5');b5.disabled=!N;b5.setAttribute('aria-pressed',S.showP&&N?'true':'false');b5.textContent=S.showP&&N?'Hide the p-value':'Show the p-value';
+    $('decT').innerHTML=!N?'To decide, we need the p-value. First take some pretend samples (buttons under the chart).':!S.showP?'Next: press <b>"Show the p-value"</b> to see the p-value, compare it with α, and find out why that leads to a decision.':`The p-value is <b class="p">${fp(p)}</b>. This means: if the average wait really is ${m} minutes, ${outOf(p)} samples of ${nn()} orders would have an average of ${cond()}.<br><br>${rejX?`${fp(p)} is <b>smaller than</b> α = ${S.alpha.toFixed(2)}${p===S.alpha?' (or equal to it)':''}. So a result like the manager's is too rare to be just chance. A better explanation is that the real average wait is ${ha}. We <b class="cr">reject H₀</b>: the data give evidence that the sign is wrong.`:`${fp(p)} is <b>bigger than</b> α = ${S.alpha.toFixed(2)}. So, by our rule, a result like the manager's is not rare enough. It could still be just chance: a shop with a ${m}-minute average could give a sample like hers. We <b class="cb">fail to reject H₀</b>: there is not enough evidence that the sign is wrong. This does not prove the sign is right. It only means the data are not strong enough to say it is wrong.`}`;
+    const wb=$('whyBox');wb.hidden=!(N&&S.showP);
+    if(N&&S.showP){
+      $('whyIntro').innerHTML=`The manager got an average of <b class="x">${mn(x)} minutes</b>. There are two possible explanations:`;
+      $('why1').innerHTML=`The average really is ${m} minutes. ${p<0.5?`She just got one of the rare samples with an average of ${cond()}: ${outOf(p)}.`:`Samples like hers are common: ${outOf(p)} would have an average of ${cond()}.`}`;
+      const wrongSide=S.tail!='two'&&Math.abs(x-m)>=0.005&&((S.tail=='right')!==(x>m));
+      $('why2').innerHTML=wrongSide?`The real average is ${ha}. But then an average of ${mn(x)} would be even more surprising, so this does not explain her result well.`:`The real average is ${ha}. Then an average like ${mn(x)} is normal, not surprising.`;
+      $('whyEnd').innerHTML=rejX?`Explanation 1 needs something rare to happen (${outOf(p)} times). That is rarer than our line, α = ${S.alpha.toFixed(2)} (${outOf(S.alpha).replace('about ','')}). So explanation 2 is easier to believe, and we <b class="cr">reject H₀</b>. We could still be wrong: with α = ${S.alpha.toFixed(2)}, we accept a ${outOf(S.alpha).replace('about ','').replace(' out of every',' in')} risk of rejecting H₀ when it is true.`
+        :p>=0.5?`Explanation 1 needs nothing unusual: samples like hers happen ${outOf(p)} times. So chance easily explains her result, and we <b class="cb">fail to reject H₀</b>.`:`Explanation 1 needs something that happens ${outOf(p)} times. That is not rare enough for our line, α = ${S.alpha.toFixed(2)} (${outOf(S.alpha).replace('about ','')}). So chance is still a believable explanation, and we <b class="cb">fail to reject H₀</b>.`;
+    }
   }
 }
 
 /* ---------- steps ---------- */
 const Q=[
-  ['A p-value of 0.02 means there is a 2% chance the sign is right.',false,'The p-value is found by pretending the sign is right. It says how often luck gives a result as far off as ours, not how likely the sign is to be right.'],
-  ['A p-value of 0.02 means: if the sign were right, about 2 in 100 samples would be as far off as ours, or farther.',true,'That is the share of dark red dots.'],
-  ['"As far off or farther" always means a bigger number.',false,'It depends on the type of test: lower-tailed means smaller, upper-tailed means bigger, two-tailed means farther away in either direction.'],
-  ['A p-value of 0.40 proves the sign is right.',false,'It only says luck could easily explain our result. We fail to reject H₀; we never prove it.'],
-  ['Changing α changes the p-value.',false,'α is the line we pick for "too rare." The p-value depends only on the data and the type of test.'],
-  ['A two-tailed p-value is double the one-tailed p-value when our result is on the suspected side.',true,'Dots just as far off on the other side count too.']
+  ['A p-value of 0.02 means there is a 2% chance that the sign is right.',false,'We find the p-value by first assuming the average really is 4 minutes. It tells us how often chance gives a sample like ours. It does not tell us the chance that the sign is right.'],
+  ['A p-value of 0.02 means: if the average wait really is 4 minutes, about 2 out of every 100 samples would be as far from 4 as ours, or farther.',true,'This is the share of dark red dots.'],
+  ['"As far from 4 as ours, or farther" always means a bigger number.',false,'It depends on the test. Lower-tailed: smaller numbers. Upper-tailed: bigger numbers. Two-tailed: far from 4 on either side.'],
+  ['A p-value of 0.40 proves that the sign is right.',false,'It only says chance could easily give a sample like ours. We fail to reject H₀, but we never prove it.'],
+  ['Changing α changes the p-value.',false,'α is the line we choose for "too rare". The p-value comes only from the data and the type of test.'],
+  ['A two-tailed p-value is twice as big as the one-tailed p-value when our average is on the side the manager expects.',true,'Dots just as far from 4 on the other side count too.']
 ];
 function go(n,push=true){
   S.step=Math.min(6,Math.max(1,n));
@@ -382,7 +416,7 @@ function go(n,push=true){
   $('signBox').hidden=S.step!=1;$('ttRow').hidden=S.step<3;$('chartBox').hidden=S.step==1||S.step==6;
   if(S.step==1){['mu0','xbar','sd','n'].forEach(id=>{$(id).value=V[id];$(id).addEventListener('input',e=>{const v=+e.target.value;if(!isNaN(v)&&e.target.value!==''){V[id]=v;if(id=='xbar')V.real=v;const k=[V.mu0,V.sd,V.n].join();if(k!==S.key){S.key=k;gen++;S.sims=[];S.last=null}stepDyn()}})})}
   if(S.step==3){$('avgR').addEventListener('input',e=>{V.xbar=+e.target.value;stepDyn();draw()});$('resetAvg').onclick=()=>{V.xbar=V.real;stepDyn();draw()}}
-  if(S.step==5){document.querySelectorAll('[data-al]').forEach(b=>b.onclick=()=>{S.alpha=+b.dataset.al;stepDyn();draw()});$('showCurve').onchange=draw}
+  if(S.step==5){$('showP5').onclick=()=>{S.showP=!S.showP;$('tgP').setAttribute('aria-pressed',S.showP);draw();stepDyn()};document.querySelectorAll('[data-al]').forEach(b=>b.onclick=()=>{S.alpha=+b.dataset.al;stepDyn();draw()});$('showCurve').onchange=draw}
   if(S.step==6){$('quiz').innerHTML=Q.map((q,i)=>`<div class="qz"><p>${q[0]}</p><div class="row"><button data-q="${i}" data-v="1">True</button><button data-q="${i}" data-v="0">False</button></div><div class="fb" id="fb${i}" aria-live="polite"></div></div>`).join('');
     document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const i=+b.dataset.q,q=Q[i],ok=(b.dataset.v=='1')===q[1];document.querySelectorAll(`[data-q="${i}"]`).forEach(x=>x.setAttribute('aria-pressed',x===b));$('fb'+i).innerHTML=`<b class="${ok?'':'p'}">${ok?'Correct.':'Not quite.'} It's ${q[1]?'true':'false'}.</b>${q[2]}`})}
   stepDyn();draw();
