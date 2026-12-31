@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Starter Code: ICA 1, Cardio Fitness (ITAO 20200)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { font-family: Georgia, serif; max-width: 960px; margin: 2rem auto; padding: 0 1rem; color: #222; }
+  h1 { font-size: 1.5rem; margin-bottom: .25rem; }
+  p.sub { color: #555; margin-top: 0; }
+  .bar { display: flex; gap: .75rem; align-items: center; margin: 1rem 0 .5rem; }
+  button { background: rgba(0,75,160,0.9); color: #fff; border: none; border-radius: 8px; padding: .5rem 1rem; font-weight: bold; cursor: pointer; }
+  button:hover { background: rgba(0,60,140,1); }
+  a.dl { font-size: .95rem; }
+  pre { background: #f6f8fa; border: 1px solid #d0d7de; border-radius: 8px; padding: 1rem; overflow-x: auto; font-size: .9rem; line-height: 1.4; white-space: pre; }
+  #msg { color: #1a7f37; font-size: .95rem; }
+</style>
+</head>
+<body>
+<h1>Starter Code: ICA 1, Cardio Fitness</h1>
+<p class="sub">ITAO 20200: Statistical Inference in Business</p>
+<div class="bar">
+  <button id="copy">Copy all code</button>
+  <a class="dl" href="Starter%20Code%2C%20CardioFitness%2C%20ICA%201%2C%20Sp27.R" download="Starter Code, CardioFitness, ICA 1, Sp27.R">Download as .R file</a>
+  <span id="msg"></span>
+</div>
+<p>Download the .R file into your ITAO 20200 R Project folder and open it in RStudio, <i>or</i> copy all of the code and paste it into a new R script (File &gt; New File &gt; R Script). Save the script as &quot;Starter Code, ICA 1&quot; in your project folder. Run lines 1&ndash;18 once, then write your code in the blank space under each section.</p>
+<pre id="code">############# Before you start, run lines 1-18 of code. #############
+
+## If foundstats is not installed on this computer yet, remove the # at the
+## start of the next line and run it once (it needs an internet connection).
+# install.packages("https://data-and-stats-course-hub.github.io/foundstats/foundstats_0.1.0.tar.gz", repos = NULL, type = "source")
+
+library(foundstats)
+
+## Read in the data.
+cardio &lt;- read.csv("https://data-and-stats-course-hub.github.io/ITAO-20200/Data/CardioFitness.csv",
+                   stringsAsFactors = TRUE, fileEncoding = "UTF-8-BOM")
+
+cardio$education &lt;- factor(cardio$education, levels = c("High School Deg",
+                          "Some College", "College Degree", "Master's Degree",
+                          "PhD"))
+
+head(cardio)
+############################################################
+
+########## Frequency Tables ##########
+
+## Use freq_table() to find frequencies for the following variables:
+## cardio$gender, cardio$education, cardio$marital_status, cardio$usage
+## freq_table() shows the frequency, relative frequency, percent, and
+## cumulative frequencies, plus a Total row.
+
+## If you need assistance, go to "Tabular Displays in R"
+## and look at the section called Frequency Tables.
+
+## Recall that R is case sensitive. Note that all letters are lowercase.
+## Put your code in the empty space below.
+
+
+
+
+
+########## Crosstabulation Tables ##########
+
+## Use crosstab() to create the following tables. The Sum row and column
+## are the marginal totals.
+
+## cardio$gender (rows) and cardio$education (columns);
+## cardio$gender (rows) and cardio$usage (columns);
+## cardio$marital_status (rows) and cardio$usage (columns);
+## cardio$product (rows) and cardio$gender (columns)
+
+## Then make the gender-by-usage table again with percent = "row".
+## Each row then shows proportions OF THAT ROW (for example, of the females).
+
+## If you need assistance, go to "Tabular Displays in R"
+## and look at the section called Crosstabulation Tables.
+
+## Recall that R is case sensitive. All letters are lowercase.
+## Put your code in the empty space below.
+
+
+
+
+
+########## Descriptive Quantitative Statistics ##########
+
+## Use describe_vars() to find the mean, median, and standard deviation
+## for cardio$fitness and cardio$income. Add digits = 3 so that the output
+## shows 3 decimal places.
+
+## Hint: describe_vars() takes a data frame, so give it the two columns:
+## cardio[, c("fitness", "income")]
+
+## If you need assistance, go to "Basic Numerical Descriptive Statistics in R"
+## and look at the section called Descriptive Statistics.
+
+## Put your code in the empty space below.
+
+
+
+
+
+########## Layered Means Tables ##########
+
+## Use describe_by() to create the following tables. Add digits = 3.
+## cardio$fitness according to levels of cardio$gender;
+## cardio$fitness according to levels of cardio$education;
+## cardio$fitness according to levels of cardio$usage;
+## cardio$fitness according to levels of cardio$product;
+## cardio$income according to levels of cardio$product
+
+## The n column tells you how many people are in each group.
+
+## If you need assistance, go to "Basic Numerical Descriptive Statistics in R"
+## and look at the section called Descriptive Statistics for Specific Groups.
+
+## Recall that R is case sensitive. All letters are lowercase.
+## Put your codes in the empty space below.
+
+
+
+
+
+## You have written all the code needed to answer the questions in ICA 1.
+
+## OPTIONAL, BUT HIGHLY RECOMMENDED: Compile a Report.
+
+## If you would like to compile a report that marries together your code with
+## the output it generates, follow these instructions.
+
+## 1. Under the File menu, select "Compile Report."
+
+## 2. Choose the HTML output format for this assignment.
+
+## 3. R may ask you to install packages; if so, click on "yes" and let it install
+## the needed packages.
+
+## 4. The report will be created after the package installation and will be
+## automatically saved in the same working directory as your code file (which,
+## if you followed instructions at the beginning, should be in your Project
+## folder on Google Drive).
+</pre>
+<script>
+document.getElementById('copy').addEventListener('click', function () {
+  var text = document.getElementById('code').textContent;
+  var msg = document.getElementById('msg');
+  function done() { msg.textContent = 'Copied to clipboard.'; setTimeout(function () { msg.textContent = ''; }, 3000); }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done, function () { msg.textContent = 'Select the code and press Ctrl+C / Cmd+C.'; });
+  } else {
+    var r = document.createRange(); r.selectNodeContents(document.getElementById('code'));
+    var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+    try { document.execCommand('copy'); done(); } catch (e) { msg.textContent = 'Press Ctrl+C / Cmd+C to copy.'; }
+  }
+});
+</script>
+</body>
+</html>
