@@ -1,4 +1,4 @@
-﻿EmployeeNumber,EducLev,JobGrade,YrsExper,Age,Gender,YrsPrior,IT_Job,Salary
+EmployeeNumber,EducLev,JobGrade,YrsExper,Age,Gender,YrsPrior,IT_Job,Salary
 95,Some Grad,2,2,27,0,2,No,30000
 38,Some College,1,2,30,1,4,No,28500
 50,Some College,1,2,53,1,0,No,30450
